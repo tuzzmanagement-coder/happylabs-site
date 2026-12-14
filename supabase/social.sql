@@ -43,3 +43,9 @@ create policy "answer invite" on public.game_invites for update to authenticated
 create policy "cancel invite" on public.game_invites for delete to authenticated using (auth.uid() in (from_user, to_user));
 
 alter publication supabase_realtime add table public.friendships, public.game_invites;
+
+-- Data API access (newer Supabase projects need explicit grants)
+grant usage on schema public to authenticated;
+grant select, insert on public.profiles to authenticated;
+grant select, insert, update, delete on public.friendships to authenticated;
+grant select, insert, update, delete on public.game_invites to authenticated;
