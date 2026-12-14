@@ -206,5 +206,13 @@
     if (/rate limit/i.test(m)) return 'Too many tries. Wait a few minutes and try again.';
     return m;
   }
+  api.sb = function () { return sb; };
+  // lets other modules (friends, invites) show a dialog in the same style
+  api.modal = function (build) {
+    ensureDlg(); ov.textContent = '';
+    var card = el('div', 'hlc-card'); ov.appendChild(card);
+    build(card, closeDlg, el); ov.classList.add('on');
+  };
+  api.closeModal = closeDlg;
   window.HLCloud = api;
 })();

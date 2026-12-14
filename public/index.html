@@ -43,7 +43,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Happy Labs home"><img src="logo.png" alt=""><span>Happy <b>Labs</b></span></a>
-    <nav aria-label="Main"><a href="#games">Games</a><a href="#about">About</a><button type="button" class="acct" id="acctBtn" aria-haspopup="dialog"><span class="av" id="acctAv" hidden></span><span id="acctTx">Sign in</span></button></nav>
+    <nav aria-label="Main"><a href="#games">Games</a><a href="#about">About</a><button type="button" class="ibtn" id="friendsBtn" aria-label="Friends" title="Friends" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zm8 1a3 3 0 100-6 3 3 0 000 6zM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4zm8 1c-.6 0-1.2.1-1.7.2 1.1.9 1.7 2.1 1.7 3.5V19h5v-1.5c0-1.9-2.2-3.5-5-3.5z" fill="currentColor"/></svg></button><button type="button" class="ibtn" id="bellBtn" aria-label="Notifications" title="Notifications" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 002.4-1.8h-4.8A2.5 2.5 0 0012 22zm7-6.5V11a7 7 0 00-5.5-6.8V3.5a1.5 1.5 0 00-3 0v.7A7 7 0 005 11v4.5L3 17.5V19h18v-1.5l-2-2z" fill="currentColor"/></svg><span class="bn" id="bellN" hidden>0</span></button><button type="button" class="acct" id="acctBtn" aria-haspopup="dialog"><span class="av" id="acctAv" hidden></span><span id="acctTx">Sign in</span></button></nav>
   </div>
 </header>
 
@@ -146,7 +146,11 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
 </section>
 
 <style>
-.fav{display:none!important}.acct{display:inline-flex;align-items:center;gap:8px;margin-left:6px;background:var(--yellow);color:var(--ink);border:0;border-radius:999px;padding:8px 16px;font:700 14px var(--body);cursor:pointer;transition:transform .15s}
+.fav{display:none!important}.ibtn{position:relative;display:inline-grid;place-items:center;width:38px;height:38px;margin-left:6px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--text);cursor:pointer;padding:0}
+.ibtn[hidden]{display:none}.ibtn svg{width:19px;height:19px}.ibtn:hover{border-color:var(--yellow);color:var(--yellow)}
+.bn{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--yellow);color:var(--ink);font:800 11px/18px var(--body);text-align:center}.bn[hidden]{display:none}
+.top nav{align-items:center}
+.acct{display:inline-flex;align-items:center;gap:8px;margin-left:6px;background:var(--yellow);color:var(--ink);border:0;border-radius:999px;padding:8px 16px;font:700 14px var(--body);cursor:pointer;transition:transform .15s}
 .acct:hover{transform:translateY(-1px)}
 .acct.in{background:var(--surface);color:var(--text);border:1px solid var(--line);padding:4px 14px 4px 4px}
 .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 13px var(--display);color:var(--ink);flex:none}
@@ -271,12 +275,13 @@ function $(id){return document.getElementById(id)}
   var btn=$('acctBtn'),av=$('acctAv'),tx=$('acctTx'),C=null;
   function paint(){
     var u=C&&C.user();
-    if(u){var n=(u.email||'Account').split('@')[0];btn.className='acct in';av.hidden=false;av.style.background='#ffd600';av.textContent=n.charAt(0).toUpperCase();tx.textContent=n}
+    if(u){var n=(window.HLSocial&&window.HLSocial.username())||(u.email||'Account').split('@')[0];btn.className='acct in';av.hidden=false;av.style.background='#ffd600';av.textContent=n.charAt(0).toUpperCase();tx.textContent=n}
     else{btn.className='acct';av.hidden=true;tx.textContent='Sign in'}
   }
   btn.addEventListener('click',function(){if(C)C.openAccount()});
   var s=document.createElement('script');s.src='cloud.js';
-  s.onload=function(){C=window.HLCloud;if(!C)return;C.onChange(paint);C.init().then(paint)};
+  s.onload=function(){C=window.HLCloud;if(!C)return;C.onChange(paint);C.init().then(paint);
+    var s2=document.createElement('script');s2.src='social.js';s2.onload=function(){if(window.HLSocial)window.HLSocial.onChange(paint)};document.head.appendChild(s2)};
   s.onerror=function(){btn.style.display='none'};
   document.head.appendChild(s);
 })();
