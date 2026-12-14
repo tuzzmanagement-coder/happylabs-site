@@ -3154,7 +3154,7 @@ function wipe(){silent++;try{[1,2,3].forEach(function(n){sRem.call(localStorage,
 function who(){return C&&C.user()}
 function btn(){return document.getElementById('tAcct')}
 function label(){var b=btn();if(!b)return;if(!C||!C.available()){b.style.display='none';return}b.style.display='';var u=who();
- b.textContent=u?('Online saves: '+(u.email||'signed in').split('@')[0]+(state==='err'?' (sync failed)':state==='syncing'?' (syncing…)':'')):'Sign in to save online'}
+ b.textContent=u?('Online saves: '+((window.HLSocial&&window.HLSocial.username&&window.HLSocial.username())||(u.email||'signed in').split('@')[0])+(state==='err'?' (sync failed)':state==='syncing'?' (syncing…)':'')):'Sign in to save online'}
 function refresh(){try{var t=document.getElementById('tCont');if(t)t.disabled=![1,2,3].some(function(n){return loc(n)})}catch(e){}label()}
 function upload(n){var o=loc(n);if(!who()||!o)return Promise.resolve(true);state='syncing';label();
  return C.putSave(GAME,n,o).then(function(r){var ok=!(r&&r.error);state=ok?'ok':'err';if(!ok)dirty[n]=1;label();return ok})}
@@ -3183,7 +3183,7 @@ s.onload=function(){C=window.HLCloud;if(!C)return;
  C.onChange(function(u){if(u)sync().then(refresh);else{state='idle';refresh()}});
  C.init().then(function(ok){label();if(ok&&who())sync().then(refresh)})};
 document.head.appendChild(s);
-window.__cloudSave={sync:sync,flushAll:flushAll,state:function(){return state}};
+window.__cloudSave={label:label,sync:sync,flushAll:flushAll,state:function(){return state}};
 })()}catch(e){console.error('cloud saves',e)}
 // ---- v44 co-op ----
 try{document.documentElement.classList.remove('pre')}catch(e){}
@@ -3302,7 +3302,7 @@ var sv=document.getElementById('psv');if(sv){var o0=sv.onclick;sv.onclick=functi
 function showBtn(){var b=document.getElementById('pco');if(b)b.style.display=(C&&C.available&&C.available())?'flex':'none'}
 function whenC(cb,n){n=n||0;if(window.HLCloud&&window.HLCloud.available){C=window.HLCloud;cb()}else if(n<60)setTimeout(function(){whenC(cb,n+1)},250)}
 whenC(function(){showBtn();
- window.HLSocialQuiet=true;var s=document.createElement('script');s.src='/social.js';s.onload=function(){S=window.HLSocial};document.head.appendChild(s);
+ window.HLSocialQuiet=true;var s=document.createElement('script');s.src='/social.js';s.onload=function(){S=window.HLSocial;if(S&&S.onChange)S.onChange(function(){try{window.__cloudSave.label()}catch(e){}});var n=0,iv=setInterval(function(){try{window.__cloudSave.label()}catch(e){}if(++n>20||(S.username&&S.username()))clearInterval(iv)},500)};document.head.appendChild(s);
  var q=null;try{q=new URLSearchParams(location.search).get('join')}catch(e){}
  if(q&&/^[A-Za-z0-9_-]{8,64}$/.test(q)){try{history.replaceState(null,'',location.pathname)}catch(e){}
   var go=function(){if(!uid())return false;co.role='guest';co.invited={};jStatus('Connecting to your friend’s game…',1);if(!openCh(q)){jStatus('Could not connect.',0)}return true};
