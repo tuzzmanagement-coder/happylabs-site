@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Happy Labs games</title>
+<meta name="description" content="Happy Labs makes original browser games. Play Last Snowflake, an incremental game about shovelling and burning a snowed-in town."><meta name="claude:search" content="Happy Labs is a dark, minimal games hub for original browser games. It features Last Snowflake, a first-person incremental game about shovelling and burning a snowed-in town, with a snowy banner, a Play Now button and a list of more games in development. Similar to an indie game portal or game launcher homepage.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* layout: sticky slim header, wide featured hero with scene art, then a plain list of games, then footer */
+:root{
+  --bg:#0d0d0e;--surface:#161718;--line:#2a2b2e;--text:#f3f2ee;--muted:#9b9b96;
+  --yellow:#ffd600;--ink:#111214;--ember:#ff7a0f;
+  --display:'Bricolage Grotesque','Arial Black',system-ui,sans-serif;
+  --body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:400 16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px;border-radius:6px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:#0d0d0ee6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 21px var(--display);letter-spacing:-.01em}
+.brand img{width:34px;height:34px;display:block}
+.brand span b{color:var(--yellow);font-weight:800}
+.top nav{display:flex;gap:6px}
+.top nav a{text-decoration:none;color:var(--muted);font-weight:500;font-size:15px;padding:8px 12px;border-radius:999px;transition:color .15s,background .15s}
+.top nav a:hover{color:var(--text);background:var(--surface)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Happy Labs home"><img src="logo.png" alt=""><span>Happy <b>Labs</b></span></a>
+    <nav aria-label="Main"><a href="#games">Games</a><a href="#about">About</a><button type="button" class="acct" id="acctBtn" aria-haspopup="dialog"><span class="av" id="acctAv" hidden></span><span id="acctTx">Sign in</span></button></nav>
+  </div>
+</header>
+
+<style>
+.hero{position:relative;margin:20px auto 0;max-width:1160px;padding:0 20px}
+.stage{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line);background:#0b1330;min-height:440px;display:flex;align-items:flex-end;isolation:isolate}
+.stage svg.scene{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.stage::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,#070a16f2 0%,#070a16cc 30%,#070a1655 55%,transparent 75%),linear-gradient(0deg,#070a1699,transparent 40%)}
+.copy{position:relative;z-index:3;padding:40px 36px 36px;max-width:560px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:700 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--yellow)}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 4px #ffd60030}
+.copy h1{font-size:clamp(44px,7vw,84px);margin:14px 0 14px;letter-spacing:-.02em}
+.copy p{margin:0 0 20px;font-size:17px;color:#d9dbe3;max-width:46ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;padding:0;list-style:none}
+.meta li{font-size:13px;font-weight:500;padding:5px 11px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff22;color:#e6e8ef}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.play{display:inline-flex;align-items:center;gap:10px;background:var(--yellow);color:var(--ink);text-decoration:none;font:800 18px var(--display);padding:14px 26px;border-radius:999px;transition:transform .15s,box-shadow .15s;box-shadow:0 6px 0 #b39500}
+.play:hover{transform:translateY(-2px);box-shadow:0 8px 0 #b39500}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #b39500}
+.play svg{width:18px;height:18px}
+.note{font-size:13px;color:#aeb4c4}
+@media (max-width:640px){.stage{display:block;min-height:0}.stage svg.scene{position:relative;height:250px}.stage canvas{height:250px}.stage::after{inset:0 0 auto 0;height:250px;background:linear-gradient(0deg,#0b1330 0%,transparent 45%)}.copy{padding:6px 20px 26px;background:#0b1330}.copy h1{margin-top:10px}}
+</style>
+<main id="top">
+<section class="hero" aria-labelledby="feat">
+  <div class="stage">
+    <svg class="scene" viewBox="0 0 1600 640" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070c24"/><stop offset=".55" stop-color="#22407f"/><stop offset="1" stop-color="#9bb9de"/></linearGradient>
+        <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f0fb"/><stop offset="1" stop-color="#aebfdc"/></linearGradient>
+        <linearGradient id="roadg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8fae"/><stop offset="1" stop-color="#5f7092"/></linearGradient>
+        <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff9a3d" stop-opacity=".75"/><stop offset=".5" stop-color="#ff7a0f" stop-opacity=".22"/><stop offset="1" stop-color="#ff7a0f" stop-opacity="0"/></radialGradient>
+        <radialGradient id="moonglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff4d6" stop-opacity=".5"/><stop offset="1" stop-color="#fff4d6" stop-opacity="0"/></radialGradient>
+        <filter id="neon" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <pattern id="brick" width="26" height="14" patternUnits="userSpaceOnUse"><rect width="26" height="14" fill="#a8402f"/><path d="M0 .5H26M0 7.5H26M13 0V7M0 7V14M26 7V14" stroke="#7a2b20" stroke-width="1.4" fill="none"/></pattern>
+        <g id="pine"><polygon points="0,-120 34,-66 -34,-66" fill="#1c4a3a"/><polygon points="0,-92 44,-30 -44,-30" fill="#1f5642"/><polygon points="0,-60 54,8 -54,8" fill="#256a50"/><polygon points="0,-120 14,-98 -14,-98" fill="#f1f6ff"/><polygon points="0,-92 17,-68 -17,-68 -24,-72" fill="#f1f6ff" opacity=".95"/><polygon points="0,-60 20,-33 -20,-33" fill="#f1f6ff" opacity=".9"/><rect x="-5" y="8" width="10" height="16" fill="#4a3322"/></g>
+        <g id="scene">
+          <rect width="1600" height="640" fill="url(#sky)"/>
+          <g fill="#fff"><circle cx="120" cy="60" r="1.6"/><circle cx="260" cy="120" r="1.2"/><circle cx="420" cy="40" r="1.8"/><circle cx="560" cy="150" r="1.2"/><circle cx="700" cy="70" r="1.6"/><circle cx="880" cy="30" r="1.4"/><circle cx="1010" cy="130" r="1.2"/><circle cx="1330" cy="50" r="1.8"/><circle cx="1480" cy="140" r="1.3"/><circle cx="1560" cy="60" r="1.6"/></g>
+          <circle cx="1180" cy="115" r="120" fill="url(#moonglow)"/><circle cx="1180" cy="115" r="42" fill="#fff4d6"/><circle cx="1166" cy="104" r="8" fill="#eadcb7" opacity=".6"/><circle cx="1194" cy="128" r="5" fill="#eadcb7" opacity=".5"/>
+          <path d="M0 330 L170 190 L300 290 L470 150 L640 300 L760 230 L930 320 L1090 210 L1260 310 L1420 180 L1600 300 V470 H0Z" fill="#3b5389"/>
+          <path d="M470 150 L520 196 L490 188 L470 214 L440 190 L424 198Z M1420 180 L1468 224 L1440 218 L1420 242 L1394 220 L1372 226Z M170 190 L214 226 L186 222 L170 244 L148 224 L128 230Z" fill="#e9f1ff"/>
+          <path d="M0 400 C200 340 360 380 560 392 C760 404 900 350 1120 376 C1320 398 1460 350 1600 380 V520 H0Z" fill="#cdd9ee"/>
+          <g><use href="#pine" transform="translate(60 420) scale(.9)"/><use href="#pine" transform="translate(150 410) scale(.7)"/><use href="#pine" transform="translate(250 424) scale(1)"/><use href="#pine" transform="translate(340 412) scale(.75)"/><use href="#pine" transform="translate(470 420) scale(.85)"/><use href="#pine" transform="translate(620 408) scale(.7)"/><use href="#pine" transform="translate(1500 410) scale(.95)"/><use href="#pine" transform="translate(1570 420) scale(.8)"/></g>
+          <!-- casino -->
+          <g>
+            <rect x="1010" y="318" width="400" height="156" fill="url(#brick)"/>
+            <rect x="962" y="262" width="76" height="212" fill="url(#brick)"/><rect x="1382" y="262" width="76" height="212" fill="url(#brick)"/>
+            <polygon points="950,264 1050,264 1000,196" fill="#2b1c17"/><polygon points="1370,264 1470,264 1420,196" fill="#2b1c17"/>
+            <polygon points="1000,196 1011,226 989,226" fill="#f1f6ff"/><polygon points="1420,196 1431,226 1409,226" fill="#f1f6ff"/>
+            <rect x="998" y="186" width="4" height="14" fill="#e8b84a"/><rect x="1418" y="186" width="4" height="14" fill="#e8b84a"/>
+            <polygon points="996,320 1424,320 1366,258 1054,258" fill="#3a2418"/><polygon points="1054,258 1366,258 1352,246 1068,246" fill="#f1f6ff"/><polygon points="996,320 1424,320 1414,308 1006,308" fill="#f1f6ff" opacity=".92"/>
+            <rect x="1040" y="318" width="340" height="9" fill="#e8b84a"/>
+            <rect x="1086" y="196" width="248" height="68" rx="8" fill="#2a0a14" stroke="#e8b84a" stroke-width="4"/>
+            <text x="1210" y="247" text-anchor="middle" font-family="Bricolage Grotesque,Arial Black,sans-serif" font-weight="800" font-size="52" letter-spacing="4" fill="#ff4d7e" filter="url(#neon)">CASINO</text>
+            <g fill="#ffd36b"><rect x="982" y="292" width="14" height="30" rx="7"/><rect x="1004" y="292" width="14" height="30" rx="7"/><rect x="1402" y="292" width="14" height="30" rx="7"/><rect x="1424" y="292" width="14" height="30" rx="7"/><rect x="982" y="360" width="14" height="30" rx="7"/><rect x="1004" y="360" width="14" height="30" rx="7"/><rect x="1402" y="360" width="14" height="30" rx="7"/><rect x="1424" y="360" width="14" height="30" rx="7"/>
+              <rect x="1048" y="346" width="34" height="50" rx="4"/><rect x="1098" y="346" width="34" height="50" rx="4"/><rect x="1288" y="346" width="34" height="50" rx="4"/><rect x="1338" y="346" width="34" height="50" rx="4"/></g>
+            <rect x="1150" y="344" width="120" height="130" fill="#2a1a12"/><rect x="1162" y="360" width="96" height="114" rx="4" fill="#ffb54d"/><rect x="1208" y="360" width="4" height="114" fill="#8a5420"/>
+            <g fill="#241812"><rect x="1140" y="338" width="14" height="136"/><rect x="1266" y="338" width="14" height="136"/></g>
+            <rect x="1130" y="330" width="160" height="12" fill="#e8b84a"/>
+            <ellipse cx="1210" cy="478" rx="150" ry="22" fill="#ffb54d" opacity=".25"/>
+          </g>
+          <!-- ground -->
+          <path d="M0 470 C260 452 520 486 800 470 C1060 456 1320 486 1600 466 V640 H0Z" fill="url(#snow)"/>
+          <polygon points="1190,474 1230,474 1420,640 880,640" fill="url(#roadg)" opacity=".9"/>
+          <path d="M1210 480 L1215 640" stroke="#e8f0fb" stroke-width="3" stroke-dasharray="14 18" opacity=".6"/>
+          <ellipse cx="1000" cy="632" rx="260" ry="28" fill="#f2f7ff" opacity=".9"/><ellipse cx="1500" cy="520" rx="150" ry="18" fill="#f2f7ff"/><ellipse cx="560" cy="560" rx="200" ry="22" fill="#f6f9ff" opacity=".9"/>
+          <g transform="translate(640 150) scale(.8)"><!-- furnace -->
+          <ellipse cx="780" cy="560" rx="300" ry="130" fill="url(#glow)"/>
+          <g>
+            <rect x="690" y="330" width="46" height="120" fill="url(#brick)"/><rect x="684" y="322" width="58" height="12" fill="#6a2418"/>
+            <rect x="640" y="430" width="280" height="130" rx="6" fill="url(#brick)"/><rect x="630" y="420" width="300" height="16" rx="4" fill="#5a1e16"/>
+            <path d="M706 560 V500 Q706 456 780 456 Q854 456 854 500 V560Z" fill="#190a06"/>
+            <path d="M720 560 V506 Q720 472 780 472 Q840 472 840 506 V560Z" fill="#ff7a0f"/>
+            <path d="M742 560 C730 520 760 510 758 486 C778 504 790 500 786 478 C820 506 836 530 822 560Z" fill="#ffb21f"/>
+            <path d="M762 560 C756 536 776 530 776 512 C792 524 800 540 796 560Z" fill="#fff0a0"/>
+          </g>
+          <ellipse cx="780" cy="566" rx="170" ry="16" fill="#ff9a3d" opacity=".32"/>
+          <g><circle cx="560" cy="590" r="14" fill="#ffd600" stroke="#b39500" stroke-width="3"/><circle cx="596" cy="602" r="14" fill="#ffd600" stroke="#b39500" stroke-width="3"/><circle cx="540" cy="614" r="14" fill="#ffd600" stroke="#b39500" stroke-width="3"/><g fill="#b39500" font-family="Arial Black,sans-serif" font-size="15" text-anchor="middle"><text x="560" y="596">$</text><text x="596" y="608">$</text><text x="540" y="620">$</text></g></g>
+          </g><!-- shovel -->
+          <g transform="rotate(14 1500 560)"><rect x="1495" y="418" width="10" height="150" rx="5" fill="#8a5a2b"/><rect x="1486" y="408" width="28" height="12" rx="6" fill="#ff7a0f"/><path d="M1478 566 Q1500 540 1522 566 L1512 618 Q1500 626 1488 618Z" fill="#cfd5df" stroke="#8d95a3" stroke-width="3"/></g>
+          <path d="M1440 610 C1470 590 1530 590 1570 612 V640 H1440Z" fill="#f6f9ff"/>
+        </g>
+      </defs>
+      <use href="#scene"/>
+    </svg>
+    <canvas id="snowfall" aria-hidden="true"></canvas>
+    <div class="copy">
+      <span class="eyebrow" id="feat"><i></i>Featured game</span>
+      <h1>Last Snowflake</h1>
+      <p>A blizzard has buried Hollowbrook. Shovel the streets, dig up buried loot, burn it all in the furnace and clear every last flake.</p>
+      <ul class="meta"><li>Incremental</li><li>Single-player</li><li>Desktop and touch</li></ul>
+      <div class="cta">
+        <a class="play" href="last-snowflake/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z" fill="currentColor"/></svg>Play now</a>
+        <span class="note">Best with a mouse and keyboard.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.acct,.fav,#dlg{display:none!important}.acct{display:inline-flex;align-items:center;gap:8px;margin-left:6px;background:var(--yellow);color:var(--ink);border:0;border-radius:999px;padding:8px 16px;font:700 14px var(--body);cursor:pointer;transition:transform .15s}
+.acct:hover{transform:translateY(-1px)}
+.acct.in{background:var(--surface);color:var(--text);border:1px solid var(--line);padding:4px 14px 4px 4px}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 13px var(--display);color:var(--ink);flex:none}
+.av[hidden]{display:none}
+.acct span#acctTx{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog.dlg{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;padding:28px;width:min(440px,calc(100% - 32px));box-shadow:0 30px 80px #000a}
+dialog.dlg::backdrop{background:#000b}
+.dlg h2{font-size:28px;margin-bottom:8px}
+.dlg p{color:#c9c9c4;margin:0 0 16px}
+.dlg label{display:block;font:700 12px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.dlg input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 14px;font:500 16px var(--body)}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:38px;height:38px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.sw button[aria-checked=true]{border-color:#fff}
+.dlg .acts{display:flex;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:12px 22px;font:800 16px var(--display);cursor:pointer;background:var(--yellow);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn[disabled]{opacity:.5;cursor:default}
+.st{font-size:14px;color:var(--muted)}
+.st.err{color:#ff8a80}
+.favs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.favs li{padding:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font-weight:500}
+.fine{font-size:13px;color:var(--muted);margin-top:16px}
+.fav{background:transparent;border:1px solid var(--line);color:var(--muted);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:color .15s,border-color .15s}
+.fav:hover{color:var(--yellow);border-color:var(--yellow)}
+.fav[aria-pressed=true]{color:var(--yellow);border-color:var(--yellow);background:#ffd60018}
+.fav svg{width:18px;height:18px}
+.acts2{display:flex;align-items:center;gap:10px}
+</style>
+<style>
+.games{padding:56px 0 20px}
+.games h2{font-size:clamp(28px,4vw,40px);margin-bottom:6px}
+.games .sub{color:var(--muted);margin:0 0 24px}
+#list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:132px 1fr auto;gap:18px;align-items:center;padding:16px 8px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;border-radius:0;transition:background .15s}
+.row:hover{background:var(--surface)}.row h3 a{text-decoration:none}.row h3 a:hover{color:var(--yellow)}a.pill{text-decoration:none}
+.thumb{width:132px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--surface);border:1px solid var(--line);position:relative}
+.thumb svg{width:100%;height:100%;display:block}
+.thumb.ph{display:grid;place-items:center;font:800 28px var(--display);color:var(--ink)}
+.row h3{font-size:22px;margin-bottom:4px}
+.row .tags{margin:0;color:var(--muted);font-size:14px}
+.row .tags b{color:var(--text);font-weight:500}
+.pill{font:700 12px var(--body);letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;border-radius:999px;white-space:nowrap}
+.pill.live{background:var(--yellow);color:var(--ink)}
+.pill.dev{border:1px solid var(--line);color:var(--muted)}
+@media (max-width:560px){.row{grid-template-columns:92px 1fr;gap:12px}.thumb{width:92px}.acts2{grid-column:2;justify-self:start}.row h3{font-size:19px}}
+</style>
+<section class="games wrap" id="games" aria-labelledby="gh">
+  <h2 id="gh">More games</h2>
+  <p class="sub">Everything Happy Labs has released or is working on.</p>
+  <ul id="list"></ul>
+</section>
+
+<style>
+.about{padding:40px 0 64px}
+.about .box{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:32px}
+.about img{width:96px;height:96px;display:block}
+.about h2{font-size:clamp(26px,3.5vw,36px);margin-bottom:10px}
+.about p{margin:0;color:#c9c9c4;max-width:62ch}
+@media (max-width:560px){.about .box{grid-template-columns:1fr;padding:24px}}
+</style>
+<section class="about wrap" id="about" aria-labelledby="ah">
+  <div class="box">
+    <img src="logo.png" alt="Happy Labs logo, a melting yellow smiley with lightning bolt eyes">
+    <div>
+      <h2 id="ah">About Happy Labs</h2>
+      <p>Happy Labs makes original browser games you can start in one click. Each one is built to feel good in the first minute and keep giving for hours. New games land here first.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog class="dlg" id="dlg" aria-labelledby="dlgT"><div id="dlgBody"></div></dialog>
+<style>
+footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center}
+footer .fb{display:flex;align-items:center;gap:10px;color:var(--text);font:800 16px var(--display)}
+footer .fb img{width:24px;height:24px}
+</style>
+<footer>
+  <div class="wrap">
+    <span class="fb"><img src="logo.png" alt="">Happy Labs</span>
+    <span>&copy; 2026 Happy Labs. All rights reserved.</span>
+  </div>
+</footer>
+
+<script>
+// Add a game: copy one object, fill it in, and it shows up in the list.
+// status: "live" needs an href; "dev" shows an In development pill.
+var GAMES=[
+  {id:"last-snowflake",title:"Last Snowflake",genre:"Incremental",players:"Single-player",status:"live",href:"last-snowflake/",thumb:"scene"},
+  {id:"casino-streamer",title:"Casino Streamer Simulator",genre:"Simulation",players:"Single-player",status:"dev",color:"#ff4d7e",letter:"C"},
+  {id:"craftvale-slots",title:"Craftvale Slots",genre:"Slots",players:"Single-player",status:"dev",color:"#5ad1a0",letter:"V"}
+];
+var COLORS=["#ffd600","#ff7a0f","#ff4d7e","#5ad1a0","#6ab7ff","#b48cff"];
+// S.state: checking (waiting for sign-in check), out (not signed in), in
+var S={state:"checking",user:null,db:null,ref:null,busy:false,prof:{name:"",color:COLORS[0],favs:[]}};
+var STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z" fill="currentColor"/></svg>';
+function $(id){return document.getElementById(id)}
+function initial(n){n=(n||'').trim();return n?n.charAt(0).toUpperCase():'?'}
+
+(function(){
+  var ul=$('list');
+  GAMES.forEach(function(g){
+    var live=g.status==='live';
+    var li=document.createElement('li'),row=document.createElement('div');row.className='row';
+    var th=document.createElement('div');
+    if(g.thumb){th.className='thumb';th.innerHTML='<svg viewBox="560 140 900 506" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#'+g.thumb+'"/></svg>'}
+    else{th.className='thumb ph';th.style.background='linear-gradient(135deg,'+g.color+',#1b1c1f)';th.textContent=g.letter}
+    var mid=document.createElement('div');
+    mid.innerHTML='<h3></h3><p class="tags"><b></b> · <span></span></p>';
+    var h=mid.querySelector('h3');
+    if(live){var a=document.createElement('a');a.href=g.href;a.textContent=g.title;h.appendChild(a)}else h.textContent=g.title;
+    mid.querySelector('b').textContent=g.genre;mid.querySelector('span').textContent=g.players;
+    var acts=document.createElement('div');acts.className='acts2';
+    var fav=document.createElement('button');fav.type='button';fav.className='fav';fav.dataset.id=g.id;fav.innerHTML=STAR;fav.setAttribute('aria-pressed','false');fav.setAttribute('aria-label','Favourite '+g.title);
+    fav.addEventListener('click',function(){toggleFav(g.id)});
+    var pill;
+    if(live){pill=document.createElement('a');pill.href=g.href;pill.className='pill live';pill.textContent='Play'}
+    else{pill=document.createElement('span');pill.className='pill dev';pill.textContent='In development'}
+    acts.appendChild(fav);acts.appendChild(pill);
+    row.appendChild(th);row.appendChild(mid);row.appendChild(acts);li.appendChild(row);ul.appendChild(li);
+  });
+})();
+
+function paintFavs(){
+  var f=S.prof.favs||[];
+  document.querySelectorAll('.fav').forEach(function(b){b.setAttribute('aria-pressed',f.indexOf(b.dataset.id)>-1?'true':'false')});
+}
+function paintHeader(){
+  var btn=$('acctBtn'),av=$('acctAv'),tx=$('acctTx');
+  if(S.state==='in'){btn.className='acct in';av.hidden=false;av.style.background=S.prof.color;av.textContent=initial(S.prof.name);tx.textContent=S.prof.name||'Account'}
+  else{btn.className='acct';av.hidden=true;tx.textContent=S.state==='checking'?'Sign in':'Sign in'}
+  paintFavs();
+  if($('dlg').open)renderDlg();
+}
+function save(next,done){
+  if(S.busy||!S.ref)return;S.busy=true;
+  var prev=S.prof;S.prof=next;paintHeader();
+  S.ref.set({name:next.name,color:next.color,favs:next.favs}).then(function(){S.busy=false;done&&done(null)}).catch(function(e){S.busy=false;S.prof=prev;paintHeader();done&&done(e)});
+}
+function toggleFav(id){
+  if(S.state!=='in'){openDlg();return}
+  var f=(S.prof.favs||[]).slice(),k=f.indexOf(id);if(k>-1)f.splice(k,1);else f.push(id);
+  save({name:S.prof.name,color:S.prof.color,favs:f},function(e){if(e)flash('Could not save that. Try again.',true)});
+}
+var flashT;
+function flash(t,err){var el=$('dlgSt');if(!el)return;el.textContent=t;el.className='st'+(err?' err':'');clearTimeout(flashT);flashT=setTimeout(function(){if(el)el.textContent=''},3000)}
+
+function renderDlg(){
+  var b=$('dlgBody');b.textContent='';
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  if(S.state!=='in'){
+    var h=el('h2',null,'Sign in');h.id='dlgT';b.appendChild(h);
+    b.appendChild(el('p',null,S.state==='checking'?'Checking your sign-in…':'Happy Labs accounts use your claude.ai sign-in. Open this page while signed in to claude.ai to save a profile and favourite games.'));
+    b.appendChild(el('p','fine','There is no separate password to make. Public email signup is not available yet.'));
+    var a=el('div','acts');var c=el('button','btn ghost','Close');c.type='button';c.addEventListener('click',function(){$('dlg').close()});a.appendChild(c);b.appendChild(a);return;
+  }
+  var h2=el('h2',null,'Your account');h2.id='dlgT';b.appendChild(h2);
+  b.appendChild(el('p',null,'Your profile is private to you.'));
+  var l1=el('label',null,'Display name');l1.htmlFor='nm';b.appendChild(l1);
+  var inp=document.createElement('input');inp.type='text';inp.id='nm';inp.maxLength=24;inp.value=S.prof.name;inp.autocomplete='off';b.appendChild(inp);
+  b.appendChild(el('label',null,'Avatar colour'));
+  var sw=el('div','sw');sw.setAttribute('role','radiogroup');sw.setAttribute('aria-label','Avatar colour');
+  var chosen=S.prof.color;
+  COLORS.forEach(function(c){var bt=document.createElement('button');bt.type='button';bt.style.background=c;bt.setAttribute('role','radio');bt.setAttribute('aria-label',c);bt.setAttribute('aria-checked',c===chosen?'true':'false');
+    bt.addEventListener('click',function(){chosen=c;sw.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===bt?'true':'false')})});sw.appendChild(bt)});
+  b.appendChild(sw);
+  b.appendChild(el('label',null,'Favourite games'));
+  var fl=el('ul','favs');var favs=S.prof.favs||[];
+  GAMES.forEach(function(g){if(favs.indexOf(g.id)>-1)fl.appendChild(el('li',null,g.title))});
+  if(!fl.children.length)fl.appendChild(el('li',null,'None yet. Tap the star on a game.'));
+  b.appendChild(fl);
+  var a2=el('div','acts');
+  var sv=el('button','btn','Save');sv.type='button';
+  var cl=el('button','btn ghost','Close');cl.type='button';cl.addEventListener('click',function(){$('dlg').close()});
+  var st=el('span','st');st.id='dlgSt';st.setAttribute('role','status');
+  sv.addEventListener('click',function(){
+    var n=inp.value.trim().slice(0,24);if(!n){flash('Enter a display name.',true);return}
+    sv.disabled=true;
+    save({name:n,color:chosen,favs:S.prof.favs||[]},function(e){sv.disabled=false;flash(e?'Could not save. Try again.':'Saved.',!!e)});
+  });
+  a2.appendChild(sv);a2.appendChild(cl);a2.appendChild(st);b.appendChild(a2);
+  b.appendChild(el('p','fine','You are signed in through claude.ai. Sign out there to sign out here.'));
+}
+function openDlg(){renderDlg();var d=$('dlg');try{d.showModal()}catch(e){d.setAttribute('open','')}}
+$('acctBtn').addEventListener('click',openDlg);
+$('dlg').addEventListener('click',function(e){if(e.target===this)this.close()});
+
+// connect to the signed-in viewer; the page works without it
+(async function(){
+  try{
+    if(!window.claude||!claude.use){S.state='out';paintHeader();return}
+    var user=await claude.use('user'),db=await claude.use('db');
+    if(!user||!db){S.state='out';paintHeader();return}
+    var id=await user.id();
+    var me=null;try{me=await user.me()}catch(e){}
+    var dflt=(me&&me.name)||'';
+    S.user=user;S.db=db;S.ref=db.doc('data/users/'+id+'/profile');
+    S.ref.onSnapshot(function(snap){
+      var d=snap.exists?snap.data():null;
+      S.prof=d?{name:String(d.name||dflt||'Player'),color:COLORS.indexOf(d.color)>-1?d.color:COLORS[0],favs:Array.isArray(d.favs)?d.favs.slice():[]}:{name:dflt||'Player',color:COLORS[0],favs:[]};
+      S.state='in';paintHeader();
+    },function(){S.state='out';paintHeader()});
+  }catch(e){S.state='out';paintHeader()}
+})();
+setTimeout(function(){if(S.state==='checking'){S.state='out';paintHeader()}},12000);
+
+// falling snow over the banner
+(function(){
+  var c=document.getElementById('snowfall'),x=c.getContext('2d'),fl=[],W=0,H=0,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function size(){var r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+    var n=Math.round(W*H/5500);fl=[];for(var i=0;i<n;i++)fl.push({x:Math.random()*W,y:Math.random()*H,r:.8+Math.random()*2.2,s:12+Math.random()*28,p:Math.random()*6})}
+  function draw(t){x.clearRect(0,0,W,H);x.fillStyle='#fff';
+    for(var i=0;i<fl.length;i++){var f=fl[i];x.globalAlpha=.35+f.r/4;x.beginPath();x.arc(f.x+Math.sin(t/1400+f.p)*10,f.y,f.r,0,6.283);x.fill()}x.globalAlpha=1}
+  var last=0;function tick(t){var dt=Math.min(.05,(t-last)/1000);last=t;
+    for(var i=0;i<fl.length;i++){var f=fl[i];f.y+=f.s*dt;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}}
+    draw(t);requestAnimationFrame(tick)}
+  size();draw(0);addEventListener('resize',function(){size();draw(0)});
+  if(!still)requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
