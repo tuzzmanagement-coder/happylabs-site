@@ -3260,7 +3260,7 @@ function shInst(shadowOnly){var m=SH.src.clone(true);m.scale.setScalar(mscale);v
  m.traverse(function(o){if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=false;o.raycast=function(){};if(shadowOnly){o.material=o.material.clone();o.material.colorWrite=false;o.material.depthWrite=false}});
  return{root:root,lean:lean,inner:inner,ph:0,px:0,pz:0,sp:0}}
 function onShReady(){if(!SH.src)return;mkLocal();if(co.peer)avShow()}
-function mkLocal(){if(loc||!SH.src)return;loc=shInst(true);loc.root.visible=false;world.add(loc.root);try{body.traverse(function(o){if(o.isMesh)o.castShadow=false})}catch(e){}}
+function mkLocal(){if(loc||!SH.src)return;loc=shInst(true);loc.root.visible=false;world.add(loc.root);if(typeof tp3!=='undefined'&&tp3)setLocDraw(true);try{body.traverse(function(o){if(o.isMesh)o.castShadow=false})}catch(e){}}
 function tag(name){var c=document.createElement('canvas');c.width=256;c.height=64;var x=c.getContext('2d');x.fillStyle='rgba(17,18,20,.82)';x.beginPath();if(x.roundRect)x.roundRect(8,8,240,48,24);else x.rect(8,8,240,48);x.fill();x.fillStyle='#ffd600';x.font='700 28px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(name).slice(0,16),128,33);
  var t=new THREE.CanvasTexture(c),s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(1.6,.4,1);s.position.y=2.2;return s}
 function avMake(){var g=new THREE.Group(),m=null;
@@ -3279,6 +3279,23 @@ setInterval(function(){var now=performance.now(),dt=Math.min(.1,(now-lastA)/1000
  if(av&&av.visible&&avT.on){var k=.3;av.position.x+=(avT.x-av.position.x)*k;av.position.z+=(avT.z-av.position.z)*k;var y=0;try{y=dAt(av.position.x,av.position.z)}catch(e){}av.position.y=y;
   var dy=avT.yaw-av.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));av.rotation.y+=dy*.35;av.visible=mode!=='title';animM(av.userData.m,av.position.x,av.position.z,dt)}
  if(loc){var sh=mode!=='title'&&mode!=='cine'&&mode!=='slots'&&mode!=='bj';loc.root.visible=sh;if(sh){var gy=0;try{gy=dAt(P.x,P.z)}catch(e){}loc.root.position.set(P.x,gy,P.z);loc.root.rotation.y=P.yaw;animM(loc,P.x,P.z,dt)}}},33);
+// ---- third-person view (V or pause menu) ----
+var tp3=false,TPD=3.4,TPS=.5;
+function tpOk(){return tp3&&(mode==='play'||mode==='menu')&&!rid}
+function setLocDraw(v){if(!loc)return;loc.root.traverse(function(o){if(o.isMesh&&o.material){o.material.colorWrite=v;o.material.depthWrite=v}})}
+function toggleTp(on){tp3=on===undefined?!tp3:!!on;if(tp3&&!SH.src)loadSh();setLocDraw(tp3);paintCamBtn();try{toast(tp3?'Third-person view on (V to switch back)':'First-person view')}catch(e){}}
+function paintCamBtn(){var b=document.getElementById('pcam');if(b)b.textContent='Camera: '+(tp3?'third person':'first person')}
+addEventListener('keydown',function(e){if(e.code!=='KeyV'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;var t=(e.target&&e.target.tagName)||'';if(/INPUT|TEXTAREA|SELECT/.test(t))return;if(mode!=='play'||rid)return;toggleTp()});
+var _ruTp=rigUpdate;rigUpdate=function(){_ruTp();if(tpOk()){try{rig.visible=false;body.visible=!loc}catch(e){}}};
+var _rTp=R.render;R.render=function(s,c){
+ if(!tpOk()||c!==cam){_rTp.call(R,s,c);return}
+ var px=cam.position.x,py=cam.position.y,pz=cam.position.z,q=cam.quaternion.clone();
+ try{var cp=Math.cos(P.pit),fx=-Math.sin(P.yaw)*cp,fy=Math.sin(P.pit),fz=-Math.cos(P.yaw)*cp,rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
+  var cx=px-fx*TPD+rx*TPS,cy=py-fy*TPD+.25,cz=pz-fz*TPD+rz*TPS,g=0;try{g=dAt(cx,cz)}catch(e){}
+  if(cy<g+.45)cy=g+.45;
+  cam.position.set(cx,cy,cz);cam.lookAt(px+fx*6,py+fy*6,pz+fz*6);cam.updateMatrixWorld(true);
+  _rTp.call(R,s,c)}
+ finally{cam.position.set(px,py,pz);cam.quaternion.copy(q);cam.updateMatrixWorld(true)}};
 // ---- badge ----
 var bd=document.createElement('div');bd.id='coB';bd.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:30;display:none;padding:5px 12px;border-radius:999px;background:rgba(17,18,20,.82);border:1px solid #ffd600;color:#ffd600;font:700 12px system-ui,sans-serif;pointer-events:none';document.body.appendChild(bd);
 function paintB(){if(co.peer){bd.textContent='Co-op · '+co.peerName;bd.style.display=''}else if(co.role==='host'){bd.textContent='Co-op · waiting for a friend';bd.style.display=''}else bd.style.display='none'}
@@ -3315,7 +3332,8 @@ function jClose(){if(jo)jo.style.display='none'}
 // ---- start: pause menu button, join link ----
 var pgo=document.getElementById('pgo');
 if(pgo){pgo.insertAdjacentHTML('afterend',"<button id='pco' class='pmb' style='margin:0 0 10px;display:none'>Play with a friend</button>");
- document.getElementById('pco').onclick=function(){try{sfxOpen()}catch(e){}panel()}}
+ document.getElementById('pco').onclick=function(){try{sfxOpen()}catch(e){}panel()};
+ var pcoB=document.getElementById('pco');pcoB.insertAdjacentHTML('afterend',"<button id='pcam' class='pmb' style='margin:0 0 10px'>Camera: first person</button>");document.getElementById('pcam').onclick=function(){toggleTp()}}
 var mm=document.getElementById('pmm');if(mm)mm.onclick=function(){if(co.role)leave(true);toTitle()};
 var sv=document.getElementById('psv');if(sv){var o0=sv.onclick;sv.onclick=function(){if(co.role==='guest'){toast('You are a guest, so progress saves to the host’s game');return}o0&&o0.apply(this,arguments)}}
 setInterval(function(){try{if(S&&S.setActivity)S.setActivity(mode!=='title'?GAME:'online')}catch(e){}},3000);
