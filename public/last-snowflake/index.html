@@ -3250,16 +3250,35 @@ function tick(){if(!active())return;
  if(Date.now()-co.seen>12000)peerLeft()}
 setInterval(tick,250);
 setInterval(function(){if(active()&&mode!=='title')send({t:'p',x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.yaw.toFixed(2)})},100);
-// ---- avatar ----
+// ---- avatar: Winter Shoveler model (falls back to a simple figure while it loads) ----
+var SH={src:null,loading:0,failed:0},loc=null,hgt=1.896,mscale=.94;
+function loadSh(){if(SH.src||SH.loading||SH.failed)return;if(!THREE.GLTFLoader){SH.failed=1;return}SH.loading=1;
+ fetch(new URL('shoveler.glb',location.href).href).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(buf){
+  new THREE.GLTFLoader().parse(buf,'',function(g){try{prepSh(g.scene);SH.src=g.scene}catch(e){SH.failed=1}SH.loading=0;onShReady()},function(){SH.loading=0;SH.failed=1})}).catch(function(){SH.loading=0;SH.failed=1})}
+function prepSh(sc){var lin=R.outputEncoding!==THREE.sRGBEncoding;sc.traverse(function(o){if(!o.isMesh)return;o.raycast=function(){};var m=o.material;if(m){m.metalness=0;if(m.map&&lin){m.map.encoding=THREE.LinearEncoding;m.map.needsUpdate=true}m.needsUpdate=true}})}
+function shInst(shadowOnly){var m=SH.src.clone(true);m.scale.setScalar(mscale);var inner=new THREE.Group();inner.rotation.y=Math.PI;inner.add(m);var lean=new THREE.Group();lean.add(inner);var root=new THREE.Group();root.add(lean);
+ m.traverse(function(o){if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=false;o.raycast=function(){};if(shadowOnly){o.material=o.material.clone();o.material.colorWrite=false;o.material.depthWrite=false}});
+ return{root:root,lean:lean,inner:inner,ph:0,px:0,pz:0,sp:0}}
+function onShReady(){if(!SH.src)return;mkLocal();if(co.peer)avShow()}
+function mkLocal(){if(loc||!SH.src)return;loc=shInst(true);loc.root.visible=false;world.add(loc.root);try{body.traverse(function(o){if(o.isMesh)o.castShadow=false})}catch(e){}}
 function tag(name){var c=document.createElement('canvas');c.width=256;c.height=64;var x=c.getContext('2d');x.fillStyle='rgba(17,18,20,.82)';x.beginPath();if(x.roundRect)x.roundRect(8,8,240,48,24);else x.rect(8,8,240,48);x.fill();x.fillStyle='#ffd600';x.font='700 28px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(name).slice(0,16),128,33);
- var t=new THREE.CanvasTexture(c),s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(1.6,.4,1);s.position.y=2.15;return s}
-function avMake(){var g=new THREE.Group(),b=new THREE.Mesh(new THREE.CylinderGeometry(.3,.36,1,10),new THREE.MeshLambertMaterial({color:0xffd600}));b.position.y=.75;g.add(b);
- var h=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),new THREE.MeshLambertMaterial({color:0xf0c8a0}));h.position.y=1.5;g.add(h);
- var hat=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.16,10),new THREE.MeshLambertMaterial({color:0x2a2b2e}));hat.position.y=1.72;g.add(hat);
- var tg=tag(co.peerName||'Friend');g.add(tg);g.userData.tag=tg;g.userData.nm=co.peerName;world.add(g);return g}
-function avShow(){if(!av)av=avMake();else if(av.userData.nm!==co.peerName){world.remove(av);av=avMake()}av.visible=true}
+ var t=new THREE.CanvasTexture(c),s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(1.6,.4,1);s.position.y=2.2;return s}
+function avMake(){var g=new THREE.Group(),m=null;
+ if(SH.src){m=shInst(false);g.add(m.root)}
+ else{var b=new THREE.Mesh(new THREE.CylinderGeometry(.3,.36,1,10),new THREE.MeshLambertMaterial({color:0xffd600}));b.position.y=.75;g.add(b);
+  var h=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),new THREE.MeshLambertMaterial({color:0xf0c8a0}));h.position.y=1.5;g.add(h);
+  var hat=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.16,10),new THREE.MeshLambertMaterial({color:0x2a2b2e}));hat.position.y=1.72;g.add(hat)}
+ var tg=tag(co.peerName||'Friend');g.add(tg);g.userData.nm=co.peerName;g.userData.model=!!m;g.userData.m=m;world.add(g);return g}
+function avShow(){if(!SH.src)loadSh();if(!av||av.userData.nm!==co.peerName||av.userData.model!==!!SH.src){if(av)world.remove(av);av=avMake();if(avT.on)av.position.set(avT.x,0,avT.z)}av.visible=true}
 function avHide(){avT.on=0;if(av)av.visible=false}
-setInterval(function(){if(!av||!av.visible||!avT.on)return;var k=.3;av.position.x+=(avT.x-av.position.x)*k;av.position.z+=(avT.z-av.position.z)*k;var y=0;try{y=dAt(av.position.x,av.position.z)}catch(e){}av.position.y=y;av.rotation.y=avT.yaw;av.visible=mode!=='title'},33);
+function animM(m,x,z,dt){if(!m)return;var d=Math.hypot(x-m.px,z-m.pz);m.px=x;m.pz=z;var v=dt>0?d/dt:0;if(v>12)v=0;m.sp+=(Math.min(1,v/4.5)-m.sp)*.25;m.ph+=dt*(7+v*.9)*(m.sp>.02?1:0);
+ m.lean.position.y=Math.abs(Math.sin(m.ph))*.06*m.sp;m.lean.rotation.x=-.1*m.sp;m.inner.rotation.z=Math.sin(m.ph)*.035*m.sp}
+var lastA=performance.now(),idleT=0;
+setInterval(function(){var now=performance.now(),dt=Math.min(.1,(now-lastA)/1000);lastA=now;
+ if(!SH.src&&!SH.loading&&!SH.failed&&mode!=='title'){idleT+=dt;if(idleT>4)loadSh()}
+ if(av&&av.visible&&avT.on){var k=.3;av.position.x+=(avT.x-av.position.x)*k;av.position.z+=(avT.z-av.position.z)*k;var y=0;try{y=dAt(av.position.x,av.position.z)}catch(e){}av.position.y=y;
+  var dy=avT.yaw-av.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));av.rotation.y+=dy*.35;av.visible=mode!=='title';animM(av.userData.m,av.position.x,av.position.z,dt)}
+ if(loc){var sh=mode!=='title'&&mode!=='cine'&&mode!=='slots'&&mode!=='bj';loc.root.visible=sh;if(sh){var gy=0;try{gy=dAt(P.x,P.z)}catch(e){}loc.root.position.set(P.x,gy,P.z);loc.root.rotation.y=P.yaw;animM(loc,P.x,P.z,dt)}}},33);
 // ---- badge ----
 var bd=document.createElement('div');bd.id='coB';bd.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:30;display:none;padding:5px 12px;border-radius:999px;background:rgba(17,18,20,.82);border:1px solid #ffd600;color:#ffd600;font:700 12px system-ui,sans-serif;pointer-events:none';document.body.appendChild(bd);
 function paintB(){if(co.peer){bd.textContent='Co-op · '+co.peerName;bd.style.display=''}else if(co.role==='host'){bd.textContent='Co-op · waiting for a friend';bd.style.display=''}else bd.style.display='none'}
