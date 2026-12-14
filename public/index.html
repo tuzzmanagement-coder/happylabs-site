@@ -275,10 +275,10 @@ function $(id){return document.getElementById(id)}
   var btn=$('acctBtn'),av=$('acctAv'),tx=$('acctTx'),C=null;
   function paint(){
     var u=C&&C.user();
-    if(u){var n=(window.HLSocial&&window.HLSocial.username())||(u.email||'Account').split('@')[0];btn.className='acct in';av.hidden=false;av.style.background='#ffd600';av.textContent=n.charAt(0).toUpperCase();tx.textContent=n}
+    if(u){var m=window.HLSocial&&window.HLSocial.me&&window.HLSocial.me();var n=(m&&(m.display_name||m.username))||(u.email||'Account').split('@')[0];btn.className='acct in';av.hidden=false;if(window.HLSocial&&window.HLSocial.paintAvatar)window.HLSocial.paintAvatar(av,m||{username:n});else{av.style.background='#ffd600';av.textContent=n.charAt(0).toUpperCase()}tx.textContent=n}
     else{btn.className='acct';av.hidden=true;tx.textContent='Sign in'}
   }
-  btn.addEventListener('click',function(){if(C)C.openAccount()});
+  btn.addEventListener('click',function(){if(!C)return;if(C.user())location.href='/profile/';else C.openAuth()});
   var s=document.createElement('script');s.src='cloud.js';
   s.onload=function(){C=window.HLCloud;if(!C)return;C.onChange(paint);C.init().then(paint);
     var s2=document.createElement('script');s2.src='social.js';s2.onload=function(){if(window.HLSocial)window.HLSocial.onChange(paint)};document.head.appendChild(s2)};

@@ -4,7 +4,7 @@
   'use strict';
   var C = window.HLCloud;
   if (!C) return;
-  var sb = null, prof = null, friends = [], reqIn = [], reqOut = [], invites = [], names = {}, listeners = [], chan = null, reloadT = 0, pollT = 0, started = false, loaded = false;
+  var sb = null, prof = null, info = {}, pch = null, presence = {}, activity = 'online', hbT = 0, friends = [], reqIn = [], reqOut = [], invites = [], names = {}, listeners = [], chan = null, reloadT = 0, pollT = 0, started = false, loaded = false;
   var INVITE_MS = 30 * 60 * 1000;
 
   function uid() { var u = C.user(); return u && u.id; }
@@ -13,11 +13,19 @@
   function nameOf(id) { return names[id] || 'Player'; }
 
   /* ---------- data ---------- */
+  var EXT = 'user_id,username,display_name,avatar_url,avatar_emoji,avatar_bg,accent,show_online';
+  var EXTF = 'user_id,username,display_name,avatar_url,avatar_emoji,avatar_bg,accent,status,last_seen,show_online';
+  function ownProfile(id) {
+    return sb.from('profiles').select(EXT).eq('user_id', id).maybeSingle().then(function (r) {
+      if (r && r.error) return sb.from('profiles').select('user_id,username').eq('user_id', id).maybeSingle();
+      return r;
+    });
+  }
   function load() {
     var id = uid();
     if (!id || !sb) { prof = null; friends = []; reqIn = []; reqOut = []; invites = []; loaded = false; emit(); return Promise.resolve(); }
     return Promise.all([
-      sb.from('profiles').select('user_id,username').eq('user_id', id).maybeSingle(),
+      ownProfile(id),
       sb.from('friendships').select('id,requester,addressee,status,created_at'),
       sb.from('game_invites').select('id,from_user,to_user,game,room,status,created_at').eq('to_user', id).eq('status', 'pending').gte('created_at', new Date(Date.now() - INVITE_MS).toISOString())
     ]).then(function (r) {
@@ -33,9 +41,13 @@
       });
       invites = inv.map(function (i) { ids[i.from_user] = 1; return { id: i.id, from: i.from_user, game: i.game, room: i.room, at: i.created_at }; });
       var need = Object.keys(ids).filter(function (k) { return !names[k]; });
-      if (prof) names[id] = prof.username;
-      if (!need.length) return null;
-      return sb.from('profiles').select('user_id,username').in('user_id', need).then(function (p) { ((p && p.data) || []).forEach(function (x) { names[x.user_id] = x.username; }); });
+      if (prof) { names[id] = prof.username; info[id] = prof; }
+      var all = Object.keys(ids);
+      if (!all.length) return null;
+      return sb.from('profiles').select(EXTF).in('user_id', all).then(function (p) {
+        if (p && p.error) return sb.from('profiles').select('user_id,username').in('user_id', all);
+        return p;
+      }).then(function (p) { ((p && p.data) || []).forEach(function (x) { names[x.user_id] = x.username; info[x.user_id] = x; }); });
     }).then(function () { loaded = true; friends.sort(function (a, b) { return nameOf(a.userId).localeCompare(nameOf(b.userId)); }); emit(); })
       .catch(function (e) { console.warn('[HLSocial]', e && e.message); });
   }
@@ -52,6 +64,31 @@
     } catch (e) { console.warn('[HLSocial] realtime', e && e.message); }
     clearInterval(pollT); pollT = setInterval(function () { if (!document.hidden) load(); }, 60000);
   }
+  function startPresence() {
+    stopPresence();
+    var id = uid(); if (!id || !sb || !sb.channel) return;
+    try {
+      pch = sb.channel('hl-presence', { config: { presence: { key: id } } });
+      pch.on('presence', { event: 'sync' }, function () { try { presence = pch.presenceState() || {}; } catch (e) { presence = {}; } emit(); });
+      pch.subscribe(function (st) { if (st === 'SUBSCRIBED') trackNow(); });
+    } catch (e) { console.warn('[HLSocial] presence', e && e.message); }
+    clearInterval(hbT); hbT = setInterval(heartbeat, 120000); heartbeat();
+  }
+  function stopPresence() { try { if (pch && sb) sb.removeChannel(pch); } catch (e) { } pch = null; presence = {}; clearInterval(hbT); }
+  function trackNow() {
+    if (!pch) return;
+    try { if (prof && prof.show_online === false) pch.untrack(); else pch.track({ s: activity, t: Date.now() }); } catch (e) { }
+  }
+  function heartbeat() {
+    if (!sb || !uid() || (prof && prof.show_online === false) || document.hidden) return;
+    sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('user_id', uid()).then(function () { }, function () { });
+  }
+  function presenceOf(id) {
+    var a = presence[id];
+    if (a && a.length) return a[a.length - 1].s || 'online';
+    return 'off';
+  }
+  function setActivity(a) { a = a || 'online'; if (a === activity) return; activity = a; trackNow(); }
   function unsubscribe() { try { if (chan && sb) sb.removeChannel(chan); } catch (e) { } chan = null; clearInterval(pollT); }
 
   /* ---------- actions ---------- */
@@ -176,15 +213,27 @@
     var fb = $('friendsBtn'), bb = $('bellBtn');
     if (fb) fb.addEventListener('click', function () { open('list'); });
     if (bb) bb.addEventListener('click', function () { open('notes'); });
-    C.onChange(function (u) { sb = C.sb(); if (u) { load().then(function () { subscribe(); if (!prof && !window.HLSocialQuiet) promptUsername(); }); } else { unsubscribe(); prof = null; friends = []; reqIn = []; reqOut = []; invites = []; loaded = false; emit(); } });
-    C.init().then(function (ok) { if (!ok) return; sb = C.sb(); if (uid()) load().then(function () { subscribe(); if (!prof && !window.HLSocialQuiet) promptUsername(); }); });
+    C.onChange(function (u) { sb = C.sb(); if (u) { load().then(function () { subscribe(); startPresence(); if (!prof && !window.HLSocialQuiet) promptUsername(); }); } else { unsubscribe(); stopPresence(); prof = null; friends = []; reqIn = []; reqOut = []; invites = []; loaded = false; emit(); } });
+    C.init().then(function (ok) { if (!ok) return; sb = C.sb(); if (uid()) load().then(function () { subscribe(); startPresence(); if (!prof && !window.HLSocialQuiet) promptUsername(); }); });
   }
 
+  function paintAvatar(el, p) {
+    if (!el) return; p = p || {};
+    el.textContent = ''; el.style.backgroundImage = ''; el.style.backgroundSize = 'cover'; el.style.backgroundPosition = 'center';
+    if (p.avatar_url && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p.avatar_url)) { el.style.backgroundImage = 'url(' + p.avatar_url + ')'; el.style.background = ''; el.style.backgroundImage = 'url(' + p.avatar_url + ')'; el.style.backgroundSize = 'cover'; return; }
+    var bg = /^#[0-9a-fA-F]{6}$/.test(p.avatar_bg || '') ? p.avatar_bg : '#ffd600'; el.style.background = bg; el.style.color = ((parseInt(bg.substr(1,2),16)*299+parseInt(bg.substr(3,2),16)*587+parseInt(bg.substr(5,2),16)*114)/1000>150) ? '#111214' : '#fff';
+    el.textContent = p.avatar_emoji || String(p.display_name || p.username || '?').charAt(0).toUpperCase();
+  }
   var api = {
     start: start, open: open, promptUsername: promptUsername,
     username: function () { return prof && prof.username; },
+    me: function () { return prof; }, info: function (id) { return info[id] || null; },
+    display: function (id) { var i = info[id]; return (i && (i.display_name || i.username)) || nameOf(id); },
+    reload: load, presenceOf: presenceOf, setActivity: setActivity, addFriend: sendRequest, removeRow: removeRow, acceptRow: accept,
+    requestsIn: function () { return reqIn.slice(); }, requestsOut: function () { return reqOut.slice(); },
+    paintAvatar: paintAvatar,
     userId: uid, ready: function () { return loaded; },
-    friends: function () { return friends.map(function (f) { return { userId: f.userId, username: nameOf(f.userId) }; }); },
+    friends: function () { return friends.map(function (f) { return { userId: f.userId, rowId: f.rowId, username: nameOf(f.userId) }; }); },
     invites: function () { return invites.slice(); },
     count: count, nameOf: nameOf, inviteFriend: inviteFriend, answerInvite: answerInvite,
     onChange: function (f) { listeners.push(f); }

@@ -3299,6 +3299,7 @@ if(pgo){pgo.insertAdjacentHTML('afterend',"<button id='pco' class='pmb' style='m
  document.getElementById('pco').onclick=function(){try{sfxOpen()}catch(e){}panel()}}
 var mm=document.getElementById('pmm');if(mm)mm.onclick=function(){if(co.role)leave(true);toTitle()};
 var sv=document.getElementById('psv');if(sv){var o0=sv.onclick;sv.onclick=function(){if(co.role==='guest'){toast('You are a guest, so progress saves to the host’s game');return}o0&&o0.apply(this,arguments)}}
+setInterval(function(){try{if(S&&S.setActivity)S.setActivity(mode!=='title'?GAME:'online')}catch(e){}},3000);
 function showBtn(){var b=document.getElementById('pco');if(b)b.style.display=(C&&C.available&&C.available())?'flex':'none'}
 function whenC(cb,n){n=n||0;if(window.HLCloud&&window.HLCloud.available){C=window.HLCloud;cb()}else if(n<60)setTimeout(function(){whenC(cb,n+1)},250)}
 whenC(function(){showBtn();
