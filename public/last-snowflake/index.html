@@ -3186,6 +3186,7 @@ document.head.appendChild(s);
 window.__cloudSave={sync:sync,flushAll:flushAll,state:function(){return state}};
 })()}catch(e){console.error('cloud saves',e)}
 // ---- v44 co-op ----
+try{var ab0=document.getElementById('abtn');if(ab0)ab0.remove();showAdm=function(){}}catch(e){}
 try{(function(){
 if(!(/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname)))return;
 var GAME='last-snowflake',co={room:null,role:null,ch:null,sub:0,peer:null,peerName:'',joined:false,seen:0,snap:null,invited:{}};
@@ -3293,11 +3294,11 @@ function jReady(){jBuild();jo.style.display='flex';document.getElementById('coJt
 function jClose(){if(jo)jo.style.display='none'}
 // ---- start: pause menu button, join link ----
 var pgo=document.getElementById('pgo');
-if(pgo){pgo.insertAdjacentHTML('beforebegin',"<button id='pco' class='pb2' style='width:100%;margin-top:10px;flex:none;display:none'>Play with a friend</button>");
+if(pgo){pgo.insertAdjacentHTML('afterend',"<button id='pco' class='pmb' style='margin:0 0 10px;display:none'>Play with a friend</button>");
  document.getElementById('pco').onclick=function(){try{sfxOpen()}catch(e){}panel()}}
 var mm=document.getElementById('pmm');if(mm)mm.onclick=function(){if(co.role)leave(true);toTitle()};
 var sv=document.getElementById('psv');if(sv){var o0=sv.onclick;sv.onclick=function(){if(co.role==='guest'){toast('You are a guest, so progress saves to the host’s game');return}o0&&o0.apply(this,arguments)}}
-function showBtn(){var b=document.getElementById('pco');if(b)b.style.display=(C&&C.available&&C.available())?'':'none'}
+function showBtn(){var b=document.getElementById('pco');if(b)b.style.display=(C&&C.available&&C.available())?'flex':'none'}
 function whenC(cb,n){n=n||0;if(window.HLCloud&&window.HLCloud.available){C=window.HLCloud;cb()}else if(n<60)setTimeout(function(){whenC(cb,n+1)},250)}
 whenC(function(){showBtn();
  window.HLSocialQuiet=true;var s=document.createElement('script');s.src='/social.js';s.onload=function(){S=window.HLSocial};document.head.appendChild(s);
