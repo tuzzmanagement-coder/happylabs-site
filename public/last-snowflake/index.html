@@ -3143,6 +3143,48 @@ try{(function(){addEventListener('mousedown',e=>{if(e.button===2)window.__rDown=
 const hud=$('hud')||document.body,d=document.createElement('div');d.id='pcb';d.textContent='0% cleared';hud.appendChild(d);
 setInterval(()=>{const p=$('pcn');if(p)d.textContent=p.textContent+'% cleared'},250);
 const m=$('go');})()}catch(e){console.error('pcb',e)}
+// ---- v43 online saves ----
+try{(function(){
+if(!(/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname)))return;
+var GAME='last-snowflake',KR=/^ls-save-([123])$/,silent=0,timers={},dirty={},C=null,state='idle';
+var sSet=Storage.prototype.setItem,sRem=Storage.prototype.removeItem;
+function loc(n){try{var r=localStorage.getItem('ls-save-'+n);return r?JSON.parse(r):null}catch(e){return null}}
+function put(n,o){silent++;try{sSet.call(localStorage,'ls-save-'+n,JSON.stringify(o))}catch(e){}silent--}
+function wipe(){silent++;try{[1,2,3].forEach(function(n){sRem.call(localStorage,'ls-save-'+n)});sRem.call(localStorage,'ls-cloud-uid')}catch(e){}silent--}
+function who(){return C&&C.user()}
+function btn(){return document.getElementById('tAcct')}
+function label(){var b=btn();if(!b)return;if(!C||!C.available()){b.style.display='none';return}b.style.display='';var u=who();
+ b.textContent=u?('Online saves: '+(u.email||'signed in').split('@')[0]+(state==='err'?' (sync failed)':state==='syncing'?' (syncing…)':'')):'Sign in to save online'}
+function refresh(){try{var t=document.getElementById('tCont');if(t)t.disabled=![1,2,3].some(function(n){return loc(n)})}catch(e){}label()}
+function upload(n){var o=loc(n);if(!who()||!o)return Promise.resolve(true);state='syncing';label();
+ return C.putSave(GAME,n,o).then(function(r){var ok=!(r&&r.error);state=ok?'ok':'err';if(!ok)dirty[n]=1;label();return ok})}
+function flushAll(){var ks=Object.keys(dirty);ks.forEach(function(k){clearTimeout(timers[k]);timers[k]=0;delete dirty[k]});
+ return Promise.all(ks.map(function(k){return upload(+k)})).then(function(a){return a.every(Boolean)})}
+function queue(n){if(!who())return;dirty[n]=1;if(timers[n])return;timers[n]=setTimeout(function(){timers[n]=0;delete dirty[n];upload(n)},45000)}
+Storage.prototype.setItem=function(k){sSet.apply(this,arguments);if(this===localStorage&&!silent){var m=KR.exec(k);if(m)queue(+m[1])}};
+Storage.prototype.removeItem=function(k){sRem.apply(this,arguments);if(this===localStorage&&!silent){var m=KR.exec(k);if(m&&who()){delete dirty[+m[1]];C.delSave(GAME,+m[1])}}};
+function sync(){var u=who();if(!u)return Promise.resolve(false);var mk=null;try{mk=localStorage.getItem('ls-cloud-uid')}catch(e){}
+ if(mk&&mk!==u.id)wipe();silent++;try{sSet.call(localStorage,'ls-cloud-uid',u.id)}catch(e){}silent--;state='syncing';label();
+ return C.getSaves(GAME).then(function(r){if(r.error){state='err';label();return false}
+  var cl={};r.data.forEach(function(x){cl[x.slot]=x.data});var ch=false,ups=[];
+  [1,2,3].forEach(function(n){var l=loc(n),c=cl[n];
+   if(c&&(!l||(c.t||0)>(l.t||0))){put(n,c);ch=true}
+   else if(l&&(!c||(l.t||0)>(c.t||0)))ups.push(upload(n))});
+  return Promise.all(ups).then(function(){if(state!=='err')state='ok';label();return ch})})}
+var _os=openSlots;openSlots=function(k){_os(k);if(who())sync().then(function(ch){if(ch&&tp.style.display==='flex')_os(k);refresh()})};
+var _tt=toTitle;toTitle=function(){_tt();flushAll()};
+document.addEventListener('visibilitychange',function(){if(document.hidden)flushAll()});addEventListener('pagehide',function(){flushAll()});
+document.getElementById('tbtns').insertAdjacentHTML('beforeend',"<button class='mb' id='tAcct' style='display:none'>Sign in to save online</button>");
+var tb=document.getElementById('tbtns'),q=document.getElementById('tQuit');if(q)tb.insertBefore(btn(),q);
+btn().onclick=function(){try{ensureAudio();sfxOpen()}catch(x){}C&&C.openAccount()};
+var s=document.createElement('script');s.src='/cloud.js';
+s.onload=function(){C=window.HLCloud;if(!C)return;
+ C.beforeSignOut=function(){return flushAll().then(function(ok){if(ok){wipe();}return ok})};
+ C.onChange(function(u){if(u)sync().then(refresh);else{state='idle';refresh()}});
+ C.init().then(function(ok){label();if(ok&&who())sync().then(refresh)})};
+document.head.appendChild(s);
+window.__cloudSave={sync:sync,flushAll:flushAll,state:function(){return state}};
+})()}catch(e){console.error('cloud saves',e)}
 // ---- main loop ----
 reset();upd();hud();story();cam.position.set(P.x,2.5,P.z);cam.rotation.set(P.pit,P.yaw,0);
 let last=performance.now();

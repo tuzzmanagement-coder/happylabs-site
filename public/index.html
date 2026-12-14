@@ -146,7 +146,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
 </section>
 
 <style>
-.acct,.fav,#dlg{display:none!important}.acct{display:inline-flex;align-items:center;gap:8px;margin-left:6px;background:var(--yellow);color:var(--ink);border:0;border-radius:999px;padding:8px 16px;font:700 14px var(--body);cursor:pointer;transition:transform .15s}
+.fav{display:none!important}.acct{display:inline-flex;align-items:center;gap:8px;margin-left:6px;background:var(--yellow);color:var(--ink);border:0;border-radius:999px;padding:8px 16px;font:700 14px var(--body);cursor:pointer;transition:transform .15s}
 .acct:hover{transform:translateY(-1px)}
 .acct.in{background:var(--surface);color:var(--text);border:1px solid var(--line);padding:4px 14px 4px 4px}
 .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 13px var(--display);color:var(--ink);flex:none}
@@ -219,7 +219,6 @@ dialog.dlg::backdrop{background:#000b}
 </section>
 </main>
 
-<dialog class="dlg" id="dlg" aria-labelledby="dlgT"><div id="dlgBody"></div></dialog>
 <style>
 footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center}
@@ -241,13 +240,7 @@ var GAMES=[
   {id:"casino-streamer",title:"Casino Streamer Simulator",genre:"Simulation",players:"Single-player",status:"dev",color:"#ff4d7e",letter:"C"},
   {id:"craftvale-slots",title:"Craftvale Slots",genre:"Slots",players:"Single-player",status:"dev",color:"#5ad1a0",letter:"V"}
 ];
-var COLORS=["#ffd600","#ff7a0f","#ff4d7e","#5ad1a0","#6ab7ff","#b48cff"];
-// S.state: checking (waiting for sign-in check), out (not signed in), in
-var S={state:"checking",user:null,db:null,ref:null,busy:false,prof:{name:"",color:COLORS[0],favs:[]}};
-var STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z" fill="currentColor"/></svg>';
 function $(id){return document.getElementById(id)}
-function initial(n){n=(n||'').trim();return n?n.charAt(0).toUpperCase():'?'}
-
 (function(){
   var ul=$('list');
   GAMES.forEach(function(g){
@@ -262,8 +255,8 @@ function initial(n){n=(n||'').trim();return n?n.charAt(0).toUpperCase():'?'}
     if(live){var a=document.createElement('a');a.href=g.href;a.textContent=g.title;h.appendChild(a)}else h.textContent=g.title;
     mid.querySelector('b').textContent=g.genre;mid.querySelector('span').textContent=g.players;
     var acts=document.createElement('div');acts.className='acts2';
-    var fav=document.createElement('button');fav.type='button';fav.className='fav';fav.dataset.id=g.id;fav.innerHTML=STAR;fav.setAttribute('aria-pressed','false');fav.setAttribute('aria-label','Favourite '+g.title);
-    fav.addEventListener('click',function(){toggleFav(g.id)});
+    var fav=document.createElement('button');fav.type='button';fav.className='fav';fav.dataset.id=g.id;fav.setAttribute('aria-pressed','false');fav.setAttribute('aria-label','Favourite '+g.title);
+    
     var pill;
     if(live){pill=document.createElement('a');pill.href=g.href;pill.className='pill live';pill.textContent='Play'}
     else{pill=document.createElement('span');pill.className='pill dev';pill.textContent='In development'}
@@ -272,88 +265,21 @@ function initial(n){n=(n||'').trim();return n?n.charAt(0).toUpperCase():'?'}
   });
 })();
 
-function paintFavs(){
-  var f=S.prof.favs||[];
-  document.querySelectorAll('.fav').forEach(function(b){b.setAttribute('aria-pressed',f.indexOf(b.dataset.id)>-1?'true':'false')});
-}
-function paintHeader(){
-  var btn=$('acctBtn'),av=$('acctAv'),tx=$('acctTx');
-  if(S.state==='in'){btn.className='acct in';av.hidden=false;av.style.background=S.prof.color;av.textContent=initial(S.prof.name);tx.textContent=S.prof.name||'Account'}
-  else{btn.className='acct';av.hidden=true;tx.textContent=S.state==='checking'?'Sign in':'Sign in'}
-  paintFavs();
-  if($('dlg').open)renderDlg();
-}
-function save(next,done){
-  if(S.busy||!S.ref)return;S.busy=true;
-  var prev=S.prof;S.prof=next;paintHeader();
-  S.ref.set({name:next.name,color:next.color,favs:next.favs}).then(function(){S.busy=false;done&&done(null)}).catch(function(e){S.busy=false;S.prof=prev;paintHeader();done&&done(e)});
-}
-function toggleFav(id){
-  if(S.state!=='in'){openDlg();return}
-  var f=(S.prof.favs||[]).slice(),k=f.indexOf(id);if(k>-1)f.splice(k,1);else f.push(id);
-  save({name:S.prof.name,color:S.prof.color,favs:f},function(e){if(e)flash('Could not save that. Try again.',true)});
-}
-var flashT;
-function flash(t,err){var el=$('dlgSt');if(!el)return;el.textContent=t;el.className='st'+(err?' err':'');clearTimeout(flashT);flashT=setTimeout(function(){if(el)el.textContent=''},3000)}
 
-function renderDlg(){
-  var b=$('dlgBody');b.textContent='';
-  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-  if(S.state!=='in'){
-    var h=el('h2',null,'Sign in');h.id='dlgT';b.appendChild(h);
-    b.appendChild(el('p',null,S.state==='checking'?'Checking your sign-in…':'Happy Labs accounts use your claude.ai sign-in. Open this page while signed in to claude.ai to save a profile and favourite games.'));
-    b.appendChild(el('p','fine','There is no separate password to make. Public email signup is not available yet.'));
-    var a=el('div','acts');var c=el('button','btn ghost','Close');c.type='button';c.addEventListener('click',function(){$('dlg').close()});a.appendChild(c);b.appendChild(a);return;
+// accounts: shared with the games through cloud.js
+(function(){
+  var btn=$('acctBtn'),av=$('acctAv'),tx=$('acctTx'),C=null;
+  function paint(){
+    var u=C&&C.user();
+    if(u){var n=(u.email||'Account').split('@')[0];btn.className='acct in';av.hidden=false;av.style.background='#ffd600';av.textContent=n.charAt(0).toUpperCase();tx.textContent=n}
+    else{btn.className='acct';av.hidden=true;tx.textContent='Sign in'}
   }
-  var h2=el('h2',null,'Your account');h2.id='dlgT';b.appendChild(h2);
-  b.appendChild(el('p',null,'Your profile is private to you.'));
-  var l1=el('label',null,'Display name');l1.htmlFor='nm';b.appendChild(l1);
-  var inp=document.createElement('input');inp.type='text';inp.id='nm';inp.maxLength=24;inp.value=S.prof.name;inp.autocomplete='off';b.appendChild(inp);
-  b.appendChild(el('label',null,'Avatar colour'));
-  var sw=el('div','sw');sw.setAttribute('role','radiogroup');sw.setAttribute('aria-label','Avatar colour');
-  var chosen=S.prof.color;
-  COLORS.forEach(function(c){var bt=document.createElement('button');bt.type='button';bt.style.background=c;bt.setAttribute('role','radio');bt.setAttribute('aria-label',c);bt.setAttribute('aria-checked',c===chosen?'true':'false');
-    bt.addEventListener('click',function(){chosen=c;sw.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===bt?'true':'false')})});sw.appendChild(bt)});
-  b.appendChild(sw);
-  b.appendChild(el('label',null,'Favourite games'));
-  var fl=el('ul','favs');var favs=S.prof.favs||[];
-  GAMES.forEach(function(g){if(favs.indexOf(g.id)>-1)fl.appendChild(el('li',null,g.title))});
-  if(!fl.children.length)fl.appendChild(el('li',null,'None yet. Tap the star on a game.'));
-  b.appendChild(fl);
-  var a2=el('div','acts');
-  var sv=el('button','btn','Save');sv.type='button';
-  var cl=el('button','btn ghost','Close');cl.type='button';cl.addEventListener('click',function(){$('dlg').close()});
-  var st=el('span','st');st.id='dlgSt';st.setAttribute('role','status');
-  sv.addEventListener('click',function(){
-    var n=inp.value.trim().slice(0,24);if(!n){flash('Enter a display name.',true);return}
-    sv.disabled=true;
-    save({name:n,color:chosen,favs:S.prof.favs||[]},function(e){sv.disabled=false;flash(e?'Could not save. Try again.':'Saved.',!!e)});
-  });
-  a2.appendChild(sv);a2.appendChild(cl);a2.appendChild(st);b.appendChild(a2);
-  b.appendChild(el('p','fine','You are signed in through claude.ai. Sign out there to sign out here.'));
-}
-function openDlg(){renderDlg();var d=$('dlg');try{d.showModal()}catch(e){d.setAttribute('open','')}}
-$('acctBtn').addEventListener('click',openDlg);
-$('dlg').addEventListener('click',function(e){if(e.target===this)this.close()});
-
-// connect to the signed-in viewer; the page works without it
-(async function(){
-  try{
-    if(!window.claude||!claude.use){S.state='out';paintHeader();return}
-    var user=await claude.use('user'),db=await claude.use('db');
-    if(!user||!db){S.state='out';paintHeader();return}
-    var id=await user.id();
-    var me=null;try{me=await user.me()}catch(e){}
-    var dflt=(me&&me.name)||'';
-    S.user=user;S.db=db;S.ref=db.doc('data/users/'+id+'/profile');
-    S.ref.onSnapshot(function(snap){
-      var d=snap.exists?snap.data():null;
-      S.prof=d?{name:String(d.name||dflt||'Player'),color:COLORS.indexOf(d.color)>-1?d.color:COLORS[0],favs:Array.isArray(d.favs)?d.favs.slice():[]}:{name:dflt||'Player',color:COLORS[0],favs:[]};
-      S.state='in';paintHeader();
-    },function(){S.state='out';paintHeader()});
-  }catch(e){S.state='out';paintHeader()}
+  btn.addEventListener('click',function(){if(C)C.openAccount()});
+  var s=document.createElement('script');s.src='cloud.js';
+  s.onload=function(){C=window.HLCloud;if(!C)return;C.onChange(paint);C.init().then(paint)};
+  s.onerror=function(){btn.style.display='none'};
+  document.head.appendChild(s);
 })();
-setTimeout(function(){if(S.state==='checking'){S.state='out';paintHeader()}},12000);
 
 // falling snow over the banner
 (function(){
