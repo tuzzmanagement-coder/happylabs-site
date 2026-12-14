@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" class="pre"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Last Snowflake</title>
 <style>
@@ -25,7 +25,7 @@ h1{margin:0 0 6px;font-size:26px}
 button{font:inherit;background:var(--ac);color:#fff;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;min-width:84px}
 button:disabled{opacity:.4;cursor:default}
 #go{width:100%;margin-top:12px;padding:12px;font-size:17px;font-weight:700}
-</style></head><body>
+</style><style>html.pre body{background:#0f1215}html.pre body>*:not(canvas):not(script){display:none!important}</style><script>setTimeout(function(){document.documentElement.classList.remove("pre")},9000)</script></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
 <div id="st"><span id="co">0</span> coins · <span id="sm"></span><br><span id="lf"></span> snowflakes left<div id="bar"><div id="fl"></div></div></div>
@@ -3186,6 +3186,7 @@ document.head.appendChild(s);
 window.__cloudSave={sync:sync,flushAll:flushAll,state:function(){return state}};
 })()}catch(e){console.error('cloud saves',e)}
 // ---- v44 co-op ----
+try{document.documentElement.classList.remove('pre')}catch(e){}
 try{var ab0=document.getElementById('abtn');if(ab0)ab0.remove();showAdm=function(){}}catch(e){}
 try{(function(){
 if(!(/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname)))return;
