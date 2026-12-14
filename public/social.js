@@ -176,8 +176,8 @@
     var fb = $('friendsBtn'), bb = $('bellBtn');
     if (fb) fb.addEventListener('click', function () { open('list'); });
     if (bb) bb.addEventListener('click', function () { open('notes'); });
-    C.onChange(function (u) { sb = C.sb(); if (u) { load().then(function () { subscribe(); if (!prof) promptUsername(); }); } else { unsubscribe(); prof = null; friends = []; reqIn = []; reqOut = []; invites = []; loaded = false; emit(); } });
-    C.init().then(function (ok) { if (!ok) return; sb = C.sb(); if (uid()) load().then(function () { subscribe(); if (!prof) promptUsername(); }); });
+    C.onChange(function (u) { sb = C.sb(); if (u) { load().then(function () { subscribe(); if (!prof && !window.HLSocialQuiet) promptUsername(); }); } else { unsubscribe(); prof = null; friends = []; reqIn = []; reqOut = []; invites = []; loaded = false; emit(); } });
+    C.init().then(function (ok) { if (!ok) return; sb = C.sb(); if (uid()) load().then(function () { subscribe(); if (!prof && !window.HLSocialQuiet) promptUsername(); }); });
   }
 
   var api = {

@@ -3185,6 +3185,128 @@ s.onload=function(){C=window.HLCloud;if(!C)return;
 document.head.appendChild(s);
 window.__cloudSave={sync:sync,flushAll:flushAll,state:function(){return state}};
 })()}catch(e){console.error('cloud saves',e)}
+// ---- v44 co-op ----
+try{(function(){
+if(!(/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname)))return;
+var GAME='last-snowflake',co={room:null,role:null,ch:null,sub:0,peer:null,peerName:'',joined:false,seen:0,snap:null,invited:{}};
+var C=null,S=null,lastC=0,lastOwn=[],lastLV={},lastStorm=0,lastD=new Float32Array(V),av=null,avT={x:0,z:0,yaw:0,on:0},fullT=0;
+function uid(){return C&&C.user()&&C.user().id}
+function myName(){return(S&&S.username&&S.username())||((C&&C.user()&&C.user().email)||'Player').split('@')[0]}
+function active(){return !!(co.ch&&co.sub&&co.peer&&(co.role==='host'||co.joined))}
+function rand(){var a=new Uint8Array(12);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<12;i++)a[i]=Math.random()*256}return Array.prototype.map.call(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
+// ---- channel ----
+function openCh(room){closeCh();var sb=C&&C.sb&&C.sb();if(!sb||!sb.channel)return false;co.room=room;
+ co.ch=sb.channel('ls-room-'+room,{config:{broadcast:{self:false}}});
+ co.ch.on('broadcast',{event:'m'},function(m){try{onMsg((m&&m.payload)||{})}catch(e){console.error('coop',e)}});
+ co.ch.subscribe(function(st){if(st==='SUBSCRIBED'){co.sub=1;onSub()}});return true}
+function closeCh(){try{var sb=C&&C.sb&&C.sb();if(co.ch&&sb)sb.removeChannel(co.ch)}catch(e){}co.ch=null;co.sub=0}
+function send(p){if(!co.ch||!co.sub)return;p.f=uid();try{co.ch.send({type:'broadcast',event:'m',payload:p})}catch(e){}}
+function onSub(){if(co.role==='guest')hello()}
+var helloT=0,helloN=0;
+function hello(){clearInterval(helloT);helloN=0;var go=function(){if(co.joined||co.role!=='guest')return clearInterval(helloT);if(++helloN>10){clearInterval(helloT);jStatus('Couldn’t reach the host. They may have left the game.',0);return}send({t:'hello',n:myName()})};go();helloT=setInterval(go,2000)}
+// ---- snapshots ----
+function base(){lastD.set(D);lastC=coins;lastOwn=own.slice();lastLV=Object.assign({},LV);lastStorm=storm}
+function snapObj(){var p=packD();return{v:1,t:Date.now(),storm:storm,coins:coins,carry:0,cur:0,own:own.slice(),LV:Object.assign({},LV),P:{x:P.x,z:P.z,yaw:P.yaw,pit:P.pit},held:[],pc:pc(),sc:p.sc,d:p.d}}
+function sendSnap(init){var o=snapObj();base();send({t:'snap',o:o,i:init?1:0,hn:myName()})}
+function applySnap(o,init){var keep={x:P.x,z:P.z,yaw:P.yaw,pit:P.pit},hs=held.map(function(h){return h.i}),cr=carry,cu=cur,sc=slotCur;
+ if(init){o.held=[];o.carry=0;o.cur=0;o.P={x:o.P.x+2,z:o.P.z+1,yaw:o.P.yaw,pit:o.P.pit}}else{o.held=hs;o.carry=cr;o.cur=cu;o.P=keep}
+ try{localStorage.setItem('ls-save-9',JSON.stringify(o))}catch(e){return false}
+ var ok=false;try{ok=loadGame(9)}catch(e){console.error(e)}
+ try{localStorage.removeItem('ls-save-9')}catch(e){}
+ slotCur=init?0:sc;base();try{hb();vbUpd();rsig='';hud();upd()}catch(e){}return ok}
+// ---- messages ----
+function tname(i){try{return TL[i].n}catch(e){return'a tool'}}
+function uname(k){try{var u=UG.find(function(x){return x.k===k})||UP.find(function(x){return x.k===k});return u?u.n:'an upgrade'}catch(e){return'an upgrade'}}
+function onMsg(p){
+ if(p.f&&p.f===uid())return;
+ if(p.t==='hello'){if(co.role!=='host')return;if(co.peer&&co.peer!==p.f)return;
+  var first=!co.peer;co.peer=p.f;co.peerName=p.n||'Friend';co.seen=Date.now();sendSnap(true);if(first){toast(co.peerName+' joined your game');avShow()}paintB();return}
+ if(co.role==='guest'&&!co.joined&&p.t==='snap'){co.snap=p;co.peer=p.f;co.peerName=p.hn||'Host';jReady();return}
+ if(!co.peer||p.f!==co.peer)return;co.seen=Date.now();
+ if(p.t==='p'){avT.x=p.x;avT.z=p.z;avT.yaw=p.y;if(!avT.on){avT.on=1;if(av){av.position.set(p.x,0,p.z)}}avShow()}
+ else if(p.t==='snow'){var a=p.c||[],g=0;for(var j=0;j+1<a.length;j+=2){var i=a[j],v=a[j+1]/1000;if(i>=0&&i<V&&!FZ[i]&&v<D[i]){rem-=D[i]-v;D[i]=v;paint(i);lastD[i]=v;g=1}}if(g)dirty=1}
+ else if(p.t==='st'){var ch=0,msg='';
+  if(p.dc){coins+=p.dc;lastC+=p.dc;if(coins<0){coins=0;lastC=0}ch=1}
+  (p.own||[]).forEach(function(i){if(!own[i]){own[i]=1;lastOwn[i]=1;ch=1;msg=co.peerName+' got '+tname(i)+' – you have it too'}});
+  var lv=p.lv||{};Object.keys(lv).forEach(function(k){if((LV[k]||0)<lv[k]){LV[k]=lv[k];lastLV[k]=lv[k];ch=1;if(k==='h'){while(HP.length<LV.h)addHelper()}if(!p.full)msg=co.peerName+' bought '+uname(k)+' – you have it too'}});
+  if(ch){try{hb();rsig='';hud();upd()}catch(e){}}if(msg)toast(msg)}
+ else if(p.t==='snap'){applySnap(p.o,false)}
+ else if(p.t==='bye'){peerLeft()}}
+function peerLeft(){var n=co.peerName;if(co.role==='host'){co.peer=null;co.peerName='';co.joined=false;avHide();paintB();toast(n+' left the game')}
+ else{leave(false);toast('The host left the game');try{if(mode!=='title')toTitle()}catch(e){}}}
+// ---- periodic sync ----
+function tick(){if(!active())return;
+ var st={},any=0,ch=[];
+ for(var i=0;i<V;i++){var d=D[i],l=lastD[i];if(d<l-.0005){ch.push(i,Math.round(d*1000));lastD[i]=d;if(ch.length>=3000)break}else if(d>l+.0005)lastD[i]=d}
+ if(ch.length)send({t:'snow',c:ch});
+ var dc=coins-lastC;if(Math.abs(dc)>1e-6){st.dc=dc;lastC=coins;any=1}
+ var oo=[];own.forEach(function(v,i){if(v&&!lastOwn[i]){oo.push(i)}lastOwn[i]=v});if(oo.length){st.own=oo;any=1}
+ var lv={},hl=0;Object.keys(LV).forEach(function(k){if(LV[k]>(lastLV[k]||0)){lv[k]=LV[k];hl=1}lastLV[k]=LV[k]});if(hl){st.lv=lv;any=1}
+ if(co.role==='host'&&Date.now()-fullT>20000){fullT=Date.now();var al={};Object.keys(LV).forEach(function(k){if(LV[k])al[k]=LV[k]});st.own=own.map(function(v,i){return v?i:-1}).filter(function(i){return i>=0});st.lv=al;st.full=1;any=1}
+ if(any)send(Object.assign({t:'st'},st));
+ if(storm!==lastStorm){lastStorm=storm;sendSnap(false)}
+ if(Date.now()-co.seen>12000)peerLeft()}
+setInterval(tick,250);
+setInterval(function(){if(active()&&mode!=='title')send({t:'p',x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.yaw.toFixed(2)})},100);
+// ---- avatar ----
+function tag(name){var c=document.createElement('canvas');c.width=256;c.height=64;var x=c.getContext('2d');x.fillStyle='rgba(17,18,20,.82)';x.beginPath();if(x.roundRect)x.roundRect(8,8,240,48,24);else x.rect(8,8,240,48);x.fill();x.fillStyle='#ffd600';x.font='700 28px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(name).slice(0,16),128,33);
+ var t=new THREE.CanvasTexture(c),s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(1.6,.4,1);s.position.y=2.15;return s}
+function avMake(){var g=new THREE.Group(),b=new THREE.Mesh(new THREE.CylinderGeometry(.3,.36,1,10),new THREE.MeshLambertMaterial({color:0xffd600}));b.position.y=.75;g.add(b);
+ var h=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),new THREE.MeshLambertMaterial({color:0xf0c8a0}));h.position.y=1.5;g.add(h);
+ var hat=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.16,10),new THREE.MeshLambertMaterial({color:0x2a2b2e}));hat.position.y=1.72;g.add(hat);
+ var tg=tag(co.peerName||'Friend');g.add(tg);g.userData.tag=tg;g.userData.nm=co.peerName;world.add(g);return g}
+function avShow(){if(!av)av=avMake();else if(av.userData.nm!==co.peerName){world.remove(av);av=avMake()}av.visible=true}
+function avHide(){avT.on=0;if(av)av.visible=false}
+setInterval(function(){if(!av||!av.visible||!avT.on)return;var k=.3;av.position.x+=(avT.x-av.position.x)*k;av.position.z+=(avT.z-av.position.z)*k;var y=0;try{y=dAt(av.position.x,av.position.z)}catch(e){}av.position.y=y;av.rotation.y=avT.yaw;av.visible=mode!=='title'},33);
+// ---- badge ----
+var bd=document.createElement('div');bd.id='coB';bd.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:30;display:none;padding:5px 12px;border-radius:999px;background:rgba(17,18,20,.82);border:1px solid #ffd600;color:#ffd600;font:700 12px system-ui,sans-serif;pointer-events:none';document.body.appendChild(bd);
+function paintB(){if(co.peer){bd.textContent='Co-op · '+co.peerName;bd.style.display=''}else if(co.role==='host'){bd.textContent='Co-op · waiting for a friend';bd.style.display=''}else bd.style.display='none'}
+// ---- leave ----
+function leave(notify){if(notify!==false)send({t:'bye'});clearInterval(helloT);closeCh();var wasGuest=co.role==='guest';co.room=null;co.role=null;co.peer=null;co.peerName='';co.joined=false;co.snap=null;co.invited={};avHide();paintB();jClose()}
+addEventListener('pagehide',function(){if(co.role)send({t:'bye'})});
+// ---- host panel ----
+function panel(){var pz=document.getElementById('pz');
+ if(!C||!C.available||!C.available()){toast('Online features are not available here');return}
+ if(!uid()){C.openAuth();return}
+ if(!S||!S.username()){if(S)S.promptUsername();else toast('Loading… try again in a moment');return}
+ C.modal(function(card,close,el){
+  card.appendChild(el('h2',null,'Play with a friend'));
+  if(co.role==='guest'){card.appendChild(el('p',null,'You are in '+co.peerName+'’s game. Coins, tools and upgrades are shared, and progress saves to their game.'));var lb=el('button','hlc-go','Leave co-op');lb.type='button';lb.onclick=function(){leave(true);close();try{toTitle()}catch(e){}};card.appendChild(lb);var c0=el('button','hlc-ghost','Close');c0.type='button';c0.onclick=close;card.appendChild(c0);return}
+  card.appendChild(el('p',null,co.peer?'Playing with '+co.peerName+'. You share one wallet, and every tool and upgrade either of you buys is unlocked for both. Progress saves to your game.':'Invite a friend. They get a notification on Happy Labs and can join your world. You share one wallet, and every tool and upgrade either of you buys is unlocked for both.'));
+  var fr=(S.friends&&S.friends())||[];
+  if(!fr.length)card.appendChild(el('p',null,'You have no friends yet. Add one from the friends icon on the Happy Labs home page.'));
+  fr.forEach(function(f){var r=el('div','hls-row'),t=el('div','hls-t');t.appendChild(el('b',null,f.username));r.appendChild(t);var b=el('button','hls-btn hls-pri',co.invited[f.userId]?'Invited ✓':'Invite');b.type='button';
+   b.onclick=function(){if(!co.room){co.role='host';co.peer=null;if(!openCh(rand())){co.role=null;toast('Could not open a co-op room');return}}
+    b.disabled=true;b.textContent='Inviting…';S.inviteFriend(f.userId,GAME,co.room).then(function(r){if(r&&r.error){b.disabled=false;b.textContent='Invite';toast('Could not invite: '+r.error)}else{co.invited[f.userId]=1;b.textContent='Invited ✓';paintB()}})};
+   r.appendChild(b);card.appendChild(r)});
+  if(co.role==='host'){var st=el('p',null,co.peer?'':'Waiting for them to join. Keep this game open.');card.appendChild(st);var lv=el('button','hlc-ghost',co.peer?'End co-op':'Cancel invites');lv.type='button';lv.onclick=function(){leave(true);close()};card.appendChild(lv)}
+  var c1=el('button','hlc-ghost','Close');c1.type='button';c1.onclick=close;card.appendChild(c1)})}
+// ---- join overlay ----
+var jo=null;
+function jBuild(){if(jo)return jo;jo=document.createElement('div');jo.id='coJ';jo.style.cssText='position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;background:rgba(6,9,14,.82);font-family:system-ui,sans-serif;color:#f3f2ee';
+ jo.innerHTML='<div style="background:#161718;border:1px solid #2a2b2e;border-radius:18px;padding:26px;width:min(420px,92%);text-align:center"><h2 id="coJt" style="margin:0 0 8px;font-size:22px">Joining…</h2><p id="coJm" style="margin:0 0 18px;color:#9b9b96"></p><button id="coJg" style="display:none;width:100%;padding:13px;border:0;border-radius:999px;background:#ffd600;color:#111214;font:800 16px system-ui;cursor:pointer;margin-bottom:8px">Play</button><button id="coJc" style="width:100%;padding:11px;border:1px solid #2a2b2e;border-radius:999px;background:transparent;color:#f3f2ee;font:700 14px system-ui;cursor:pointer">Cancel</button></div>';document.body.appendChild(jo);
+ jo.addEventListener('keydown',function(e){e.stopPropagation()});
+ document.getElementById('coJc').onclick=function(){leave(true);jClose()};
+ document.getElementById('coJg').onclick=function(){try{ensureAudio()}catch(e){}var s=co.snap;if(!s)return;if(!applySnap(s.o,true)){jStatus('Could not load the host’s world.',0);return}co.joined=true;co.seen=Date.now();jClose();enterGame();paintB();avShow();toast('Joined '+co.peerName+'’s game. Coins and upgrades are shared.')};return jo}
+function jStatus(m,wait){jBuild();jo.style.display='flex';document.getElementById('coJt').textContent=wait?'Joining…':'Can’t join';document.getElementById('coJm').textContent=m;document.getElementById('coJg').style.display='none'}
+function jReady(){jBuild();jo.style.display='flex';document.getElementById('coJt').textContent='Join '+co.peerName+'’s game';document.getElementById('coJm').textContent='You will share one wallet. Every tool and upgrade either of you buys is unlocked for both. Progress saves to '+co.peerName+'’s game.';document.getElementById('coJg').style.display=''}
+function jClose(){if(jo)jo.style.display='none'}
+// ---- start: pause menu button, join link ----
+var pgo=document.getElementById('pgo');
+if(pgo){pgo.insertAdjacentHTML('beforebegin',"<button id='pco' class='pb2' style='width:100%;margin-top:10px;flex:none;display:none'>Play with a friend</button>");
+ document.getElementById('pco').onclick=function(){try{sfxOpen()}catch(e){}panel()}}
+var mm=document.getElementById('pmm');if(mm)mm.onclick=function(){if(co.role)leave(true);toTitle()};
+var sv=document.getElementById('psv');if(sv){var o0=sv.onclick;sv.onclick=function(){if(co.role==='guest'){toast('You are a guest, so progress saves to the host’s game');return}o0&&o0.apply(this,arguments)}}
+function showBtn(){var b=document.getElementById('pco');if(b)b.style.display=(C&&C.available&&C.available())?'':'none'}
+function whenC(cb,n){n=n||0;if(window.HLCloud&&window.HLCloud.available){C=window.HLCloud;cb()}else if(n<60)setTimeout(function(){whenC(cb,n+1)},250)}
+whenC(function(){showBtn();
+ window.HLSocialQuiet=true;var s=document.createElement('script');s.src='/social.js';s.onload=function(){S=window.HLSocial};document.head.appendChild(s);
+ var q=null;try{q=new URLSearchParams(location.search).get('join')}catch(e){}
+ if(q&&/^[A-Za-z0-9_-]{8,64}$/.test(q)){try{history.replaceState(null,'',location.pathname)}catch(e){}
+  var go=function(){if(!uid())return false;co.role='guest';co.invited={};jStatus('Connecting to your friend’s game…',1);if(!openCh(q)){jStatus('Could not connect.',0)}return true};
+  C.init().then(function(){if(!go()){jStatus('Sign in to join your friend’s game.',1);C.openAuth();var un=0;C.onChange(function(u){if(u&&!un){un=1;try{C.closeModal()}catch(e){}go()}})}})}});
+window.__coop={state:function(){return{role:co.role,peer:co.peer,joined:co.joined,room:co.room}},panel:panel};
+})()}catch(e){console.error('coop',e)}
 // ---- main loop ----
 reset();upd();hud();story();cam.position.set(P.x,2.5,P.z);cam.rotation.set(P.pit,P.yaw,0);
 let last=performance.now();
