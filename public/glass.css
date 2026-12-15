@@ -1,0 +1,38 @@
+/* Happy Labs liquid glass: frosted, translucent panels with a bright edge, over a soft ambient glow */
+:root{--g-bg:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 55%,rgba(255,255,255,.07));--g-bd:1px solid rgba(255,255,255,.16);
+--g-sh:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.05),inset 0 0 22px rgba(255,255,255,.035),0 18px 48px rgba(0,0,0,.42);
+--g-bl:blur(22px) saturate(1.7) brightness(1.05)}
+body.hl-glass{background:#08090b;position:relative}
+body.hl-glass::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+ background:radial-gradient(40vmax 34vmax at 12% 8%,rgba(255,214,0,.20),transparent 62%),radial-gradient(38vmax 32vmax at 90% 22%,rgba(255,122,15,.15),transparent 62%),radial-gradient(46vmax 36vmax at 70% 96%,rgba(70,110,255,.18),transparent 64%),radial-gradient(30vmax 26vmax at 6% 80%,rgba(120,70,255,.13),transparent 62%)}
+/* site chrome */
+body.hl-glass .top{background:rgba(14,15,18,.55);-webkit-backdrop-filter:var(--g-bl);backdrop-filter:var(--g-bl);border-bottom:1px solid rgba(255,255,255,.1);box-shadow:inset 0 -1px 0 rgba(255,255,255,.04),0 8px 30px rgba(0,0,0,.25)}
+body.hl-glass .ibtn,body.hl-glass .acct.in,body.hl-glass .btn,body.hl-glass .chip,body.hl-glass .chs button{background:var(--g-bg);border:var(--g-bd);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.3)}
+body.hl-glass .ibtn:hover,body.hl-glass .btn:hover{background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.08))}
+body.hl-glass .stage{border:var(--g-bd);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 28px 70px rgba(0,0,0,.5)}
+body.hl-glass .row{border-bottom:0;border-radius:18px;margin:8px 0;padding:14px 14px;background:var(--g-bg);border:var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:var(--g-bl);backdrop-filter:var(--g-bl);transition:transform .2s,background .2s}
+body.hl-glass .row:hover{background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.07));transform:translateY(-2px)}
+body.hl-glass .about .box,body.hl-glass:not(.cs-solid):not(.cs-outline) .card,body.hl-glass .gate,body.hl-glass .tg{background:var(--g-bg);border:var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:var(--g-bl);backdrop-filter:var(--g-bl)}
+body.hl-glass .fr:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14)}
+body.hl-glass footer{border-top:1px solid rgba(255,255,255,.08)}
+body.hl-glass .ed{background:rgba(16,17,20,.62);-webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);border-left:1px solid rgba(255,255,255,.16);box-shadow:inset 1px 0 0 rgba(255,255,255,.2),-24px 0 60px rgba(0,0,0,.45)}
+body.hl-glass dialog.dlg{background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7)}
+body.hl-glass input[type=text],body.hl-glass textarea,body.hl-glass .addf input{background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+/* friends / sign-in / username dialogs (shared modals from cloud.js and social.js) */
+.hlc-ov{background:radial-gradient(60vmax 40vmax at 50% 30%,rgba(255,214,0,.10),transparent 60%),rgba(4,5,8,.62)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hlc-ov .hlc-card{width:min(440px,100%);padding:30px 30px 26px;overflow-x:hidden;overflow-y:auto;background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.05) 55%,rgba(255,255,255,.09));border:1px solid rgba(255,255,255,.2);border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06),inset 0 0 30px rgba(255,255,255,.04),0 30px 90px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(30px) saturate(1.8) brightness(1.06);backdrop-filter:blur(30px) saturate(1.8) brightness(1.06)}
+.hlc-ov .hlc-tabs{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 2px 6px rgba(0,0,0,.3);margin-bottom:18px}
+.hlc-ov .hlc-tabs button.on{background:linear-gradient(180deg,#ffe34d,#ffd600);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 3px 12px rgba(255,214,0,.35)}
+.hlc-ov .hlc-card input{background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 2px 6px rgba(0,0,0,.35);outline:none}
+.hlc-ov .hlc-card input:focus{outline:none;border-color:#ffd600;box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 0 0 3px rgba(255,214,0,.28)}
+.hlc-ov .hlc-go{margin:18px 0 6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 0 rgba(0,0,0,.12),0 8px 22px rgba(255,214,0,.3);background:linear-gradient(180deg,#ffe65c,#ffd600)}
+.hlc-ov .hlc-go:active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(255,214,0,.25)}
+.hlc-ov .hlc-ghost{margin:12px 0 4px;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.hlc-ov .hlc-who{background:rgba(0,0,0,.3);border-color:rgba(255,255,255,.14)}
+.hlc-ov .hlc-msg{min-height:22px;margin:14px 0 4px}
+.hlc-ov .hls-body{max-height:46vh;overflow-y:auto;overflow-x:hidden;padding:6px 6px 10px;margin:0 -6px 6px}
+.hlc-ov .hls-row{background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.hlc-ov .hls-btn{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.hlc-ov .hls-pri{background:linear-gradient(180deg,#ffe65c,#ffd600);color:#111214;border-color:#ffd600}
+.hlc-ov .hlc-card label{margin-top:14px}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.hlc-ov .hlc-card{background:#1a1b1e}body.hl-glass .row,body.hl-glass .card,body.hl-glass .about .box{background:#17181a}}

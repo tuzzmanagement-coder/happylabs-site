@@ -108,8 +108,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .scrim{position:fixed;inset:0;background:#0009;z-index:55;display:none}.scrim.on{display:block}
 input[type=color]{width:42px;height:34px;border:1px solid var(--line);border-radius:8px;background:#0d0d0e;padding:2px}
 </style>
+<link rel="stylesheet" href="/glass.css" data-hlg="1">
 </head>
-<body class="cs-glass">
+<body class="hl-glass cs-glass">
 <header class="top"><div class="wrap">
  <a class="brand" href="/" aria-label="Happy Labs home"><img src="/logo.png" alt=""><span>Happy <b>Labs</b></span></a>
  <nav aria-label="Main"><a class="l" href="/#games">Games</a>
@@ -169,7 +170,7 @@ function paintHeader(){var u=C&&C.user(),b=$('acctBtn'),a=$('acctAv'),t=$('acctT
 var snowC=null;
 function render(){var p=draft||P;if(!p)return;
  var acc=accOf(p);document.documentElement.style.setProperty('--acc',acc);document.documentElement.style.setProperty('--acc-ink',inkFor(acc));
- document.body.className='cs-'+(['glass','solid','outline'].indexOf(p.card_style)>=0?p.card_style:'glass');
+ document.body.className='hl-glass cs-'+(['glass','solid','outline'].indexOf(p.card_style)>=0?p.card_style:'glass');
  var m=$('main');if(!$('hero')){m.textContent='';m.appendChild(h('div',{id:'hero'}));m.appendChild(h('div',{class:'wrap'},[h('div',{class:'grid'},[h('div',{id:'colL'}),h('div',{id:'colR'})])]))}
  renderHero(p);renderLeft(p);renderFriends()}
 function renderHero(p){var hero=$('hero');hero.textContent='';
