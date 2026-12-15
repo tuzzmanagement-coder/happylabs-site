@@ -3394,17 +3394,18 @@ function avMake(){var g=new THREE.Group(),m=null;
 function avShow(){if(!SH.src)loadSh();if(!av||av.userData.nm!==co.peerName||av.userData.model!==!!SH.src){if(av)world.remove(av);av=avMake();if(avT.on)av.position.set(avT.x,0,avT.z)}av.visible=true}
 function avHide(){avT.on=0;if(av)av.visible=false}
 // drive the skeleton from what the player is doing: walking speed, sprinting, using a tool, where they look
-function animM(m,x,z,dt,c,a,pit,p){if(!m||!m.rig)return;var d=Math.hypot(x-m.px,z-m.pz);m.px=x;m.pz=z;var v=dt>0?d/dt:0;if(v>20)v=m.v;m.v+=(v-m.v)*.35;
- m.sp+=(Math.min(1,m.v/2.2)-m.sp)*.3;m.run+=(Math.max(0,Math.min(1,(m.v-6)/2.4))-m.run)*.2;m.ph+=dt*(4.2+m.v*.6)*(m.sp>.03?1:0);
- m.act+=((a>1?1:a)-m.act)*.35;m.t+=dt;
+function animM(m,x,z,dt,c,a,pit,p){if(!m||!m.rig)return;var d=Math.hypot(x-m.px,z-m.pz);m.px=x;m.pz=z;var v=dt>0?d/dt:0;if(v>20)v=m.v;m.v+=(v-m.v)*(1-Math.exp(-dt*10));
+ m.sp+=(Math.min(1,m.v/2.2)-m.sp)*(1-Math.exp(-dt*9));m.run+=(Math.max(0,Math.min(1,(m.v-6)/2.4))-m.run)*(1-Math.exp(-dt*6));m.ph+=dt*(4.2+m.v*.6)*(m.sp>.03?1:0);
+ m.act+=((a>1?1:a)-m.act)*(1-Math.exp(-dt*12));m.t+=dt;
  if(p===undefined||p===null){if(c<3&&m.act>.05)m.p=(m.p+dt*[2.6,2.2,1.5][c]*(1+.12*(LV.g||0)))%1}else m.p=p;
  shovPose(m.rig,{ph:m.ph,sp:m.sp,run:m.run,act:m.act,p:m.p,c:c,pit:pit,t:m.t})}
 var lastA=performance.now(),idleT=0;
-setInterval(function(){var now=performance.now(),dt=Math.min(.1,(now-lastA)/1000);lastA=now;
+function stepAv(){var now=performance.now(),dt=Math.min(.1,(now-lastA)/1000);lastA=now;if(dt<=0)return;
  if(!SH.src&&!SH.loading&&!SH.failed&&mode!=='title'){idleT+=dt;if(idleT>4)loadSh()}
- if(av&&av.visible&&avT.on){var k=.3;av.position.x+=(avT.x-av.position.x)*k;av.position.z+=(avT.z-av.position.z)*k;var y=0;try{y=dAt(av.position.x,av.position.z)}catch(e){}av.position.y=y;
-  var dy=avT.yaw-av.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));av.rotation.y+=dy*.35;av.visible=mode!=='title';animM(av.userData.m,av.position.x,av.position.z,dt,avT.c,avT.a,avT.pt)}
- if(loc){var sh=mode!=='title'&&mode!=='cine'&&mode!=='slots'&&mode!=='bj';loc.root.visible=sh;if(sh){var gy=0;try{gy=dAt(P.x,P.z)}catch(e){}loc.root.position.set(P.x,gy,P.z);loc.root.rotation.y=P.yaw;animM(loc,P.x,P.z,dt,cur,ac2,P.pit,cur<3?ph%1:null)}}},33);
+ if(av&&av.visible&&avT.on){var k=1-Math.exp(-dt*9);av.position.x+=(avT.x-av.position.x)*k;av.position.z+=(avT.z-av.position.z)*k;var y=0;try{y=dAt(av.position.x,av.position.z)}catch(e){}av.position.y=y;
+  var dy=avT.yaw-av.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));av.rotation.y+=dy*(1-Math.exp(-dt*12));av.visible=mode!=='title';animM(av.userData.m,av.position.x,av.position.z,dt,avT.c,avT.a,avT.pt)}
+ if(loc){var sh=mode!=='title'&&mode!=='cine'&&mode!=='slots'&&mode!=='bj';loc.root.visible=sh;if(sh){var gy=0;try{gy=dAt(P.x,P.z)}catch(e){}loc.root.position.set(P.x,gy,P.z);loc.root.rotation.y=P.yaw;animM(loc,P.x,P.z,dt,cur,ac2,P.pit,cur<3?ph%1:null)}}}
+setInterval(function(){if(document.hidden)stepAv()},100);
 // ---- third-person view (V or pause menu) ----
 var tp3=false,TPD=3.4,TPS=.5;
 function tpOk(){return tp3&&(mode==='play'||mode==='menu')&&!rid}
@@ -3414,6 +3415,7 @@ function paintCamBtn(){var b=document.getElementById('pcam');if(b)b.textContent=
 addEventListener('keydown',function(e){if(e.code!=='KeyV'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;var t=(e.target&&e.target.tagName)||'';if(/INPUT|TEXTAREA|SELECT/.test(t))return;if(mode!=='play'||rid)return;toggleTp()});
 var _ruTp=rigUpdate;rigUpdate=function(){_ruTp();if(tpOk()){try{rig.visible=false;body.visible=!loc}catch(e){}}};
 var _rTp=R.render;R.render=function(s,c){
+ if(c===cam){try{stepAv()}catch(e){}}
  if(!tpOk()||c!==cam){_rTp.call(R,s,c);return}
  var px=cam.position.x,py=cam.position.y,pz=cam.position.z,q=cam.quaternion.clone();
  try{var cp=Math.cos(P.pit),fx=-Math.sin(P.yaw)*cp,fy=Math.sin(P.pit),fz=-Math.cos(P.yaw)*cp,rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
