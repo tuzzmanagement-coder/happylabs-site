@@ -36,3 +36,5 @@ body.hl-glass input[type=text],body.hl-glass textarea,body.hl-glass .addf input{
 .hlc-ov .hls-pri{background:linear-gradient(180deg,#ffe65c,#ffd600);color:#111214;border-color:#ffd600}
 .hlc-ov .hlc-card label{margin-top:14px}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.hlc-ov .hlc-card{background:#1a1b1e}body.hl-glass .row,body.hl-glass .card,body.hl-glass .about .box{background:#17181a}}
+body.hl-glass .btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--acc,#ffd600) 82%,#fff),var(--acc,#ffd600));color:var(--acc-ink,#111214);border-color:var(--acc,#ffd600);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 22px color-mix(in srgb,var(--acc,#ffd600) 32%,transparent)}
+body.hl-glass .btn.pri:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--acc,#ffd600) 70%,#fff),var(--acc,#ffd600))}

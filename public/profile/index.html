@@ -107,6 +107,20 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .ed footer .msg{flex:1;margin:0}
 .scrim{position:fixed;inset:0;background:#0009;z-index:55;display:none}.scrim.on{display:block}
 input[type=color]{width:42px;height:34px;border:1px solid var(--line);border-radius:8px;background:#0d0d0e;padding:2px}
+
+.gate{border-radius:26px;padding:34px 28px}
+.gate.ld{max-width:1000px;margin:0 auto;padding:0 20px;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-align:left}
+.sk{position:relative}
+.sk .skb,.sk .ska,.sk .skt b,.sk .skc{background:linear-gradient(100deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.06) 70%);background-size:220% 100%;animation:shim 1.5s linear infinite;border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.skb{height:clamp(150px,26vw,250px);border-radius:0 0 26px 26px}
+.skr{display:flex;gap:18px;align-items:center;margin:-46px 0 0 6px;position:relative}
+.ska{width:112px;height:112px;border-radius:50%;flex:none}
+.skt{flex:1;margin-top:50px}.skt b{display:block;height:18px;border-radius:9px;width:40%;margin-bottom:10px}.skt b+b{width:26%;height:13px}
+.skg{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-top:26px}.skc{height:170px;border-radius:20px}
+.skl{position:absolute;left:0;right:0;top:34%;display:flex;gap:12px;justify-content:center;align-items:center;font:700 17px var(--display);color:#f3f2ee;text-shadow:0 2px 14px #000}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#ffd600;animation:spn .8s linear infinite}
+@keyframes shim{to{background-position:-220% 0}}@keyframes spn{to{transform:rotate(360deg)}}
+@media(max-width:700px){.skg{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="/glass.css" data-hlg="1">
 </head>
@@ -119,7 +133,7 @@ input[type=color]{width:42px;height:34px;border:1px solid var(--line);border-rad
  <button type="button" class="acct" id="acctBtn"><span class="av" id="acctAv" hidden></span><span id="acctTx">Sign in</span></button></nav>
 </div></header>
 
-<main id="main"><div class="gate" id="gate"><h1>Loading profile…</h1></div></main>
+<main id="main"><div class="gate ld" id="gate"><div class="sk"><div class="skb"></div><div class="skr"><i class="ska"></i><div class="skt"><b></b><b></b></div></div><div class="skg"><div class="skc"></div><div class="skc"></div></div><div class="skl"><i class="spin"></i>Loading profile</div></div></div></main>
 
 <div class="scrim" id="scrim"></div>
 <aside class="ed" id="ed" aria-label="Edit profile" role="dialog" aria-modal="true">
