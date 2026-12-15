@@ -3187,6 +3187,53 @@ s.onload=function(){C=window.HLCloud;if(!C)return;
 document.head.appendChild(s);
 window.__cloudSave={label:label,sync:sync,flushAll:flushAll,state:function(){return state}};
 })()}catch(e){console.error('cloud saves',e)}
+
+// ---- v47 controls: rebindable keys (Options > Controls) ----
+try{(function(){
+var ACT=[['f','Move forward',['KeyW']],['b','Move backward',['KeyS']],['l','Move left',['KeyA']],['r','Move right',['KeyD']],['sp','Sprint',['ShiftLeft','ShiftRight']],['j','Jump',['Space']],
+ ['e','Interact / pick up / use',['KeyE']],['pl','Place item (hold)',['KeyF']],['g','Goals',['KeyG']],['v','Camera view',['KeyV']],['c','Sled camera',['KeyC']],['m','Mute sound',['KeyM']],
+ ['t1','Select tool 1',['Digit1']],['t2','Select tool 2',['Digit2']],['t3','Select tool 3',['Digit3']],['t4','Select tool 4',['Digit4']],['t5','Select tool 5',['Digit5']],['t6','Select tool 6',['Digit6']]];
+var FIX=[['Use tool','Left click'],['Look around','Mouse'],['Pause / close','Esc']];
+var B={},rev={},blk={},listen=null;
+function load(){try{var o=JSON.parse(localStorage.getItem('ls-keys')||'{}');if(o&&typeof o==='object')Object.keys(o).forEach(function(k){if(typeof o[k]==='string'&&/^[A-Za-z0-9]{1,20}$/.test(o[k]))B[k]=o[k]})}catch(e){}}
+function save(){try{localStorage.setItem('ls-keys',JSON.stringify(B))}catch(e){}}
+function cur(a){return B[a[0]]||a[2][0]}
+function rebuild(){rev={};blk={};var used={};ACT.forEach(function(a){used[cur(a)]=1});
+ ACT.forEach(function(a){var c=cur(a);if(c!==a[2][0]){rev[c]=a[2][0]}});
+ ACT.forEach(function(a){a[2].forEach(function(d){if(!used[d])blk[d]=1})})}
+function nm(c){if(!c)return'?';var m={Space:'Space',ShiftLeft:'Shift',ShiftRight:'Shift',ControlLeft:'Ctrl',ControlRight:'Ctrl',AltLeft:'Alt',AltRight:'Alt',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',Enter:'Enter',Backspace:'Backspace',CapsLock:'Caps'};
+ if(m[c])return m[c];var r=/^Key([A-Z])$/.exec(c);if(r)return r[1];r=/^Digit(\d)$/.exec(c);if(r)return r[1];r=/^Numpad(.+)$/.exec(c);if(r)return'Num '+r[1];return c}
+function typing(e){var t=e.target&&e.target.tagName;return/INPUT|TEXTAREA|SELECT/.test(t||'')}
+function mk(e,d){var o={code:d,key:e.key,bubbles:true,cancelable:true,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,altKey:e.altKey,metaKey:e.metaKey};var n=new KeyboardEvent(e.type,o);return n}
+function onKey(e){
+ if(!e.isTrusted)return;
+ if(listen){if(e.type==='keydown'){e.preventDefault();e.stopImmediatePropagation();finish(e.code)}else{e.stopImmediatePropagation()}return}
+ if(typing(e))return;var md=typeof mode!=='undefined'?mode:'';if(md==='bj'||md==='slots')return;
+ var c=e.code,d=rev[c];
+ if(d){e.stopImmediatePropagation();e.preventDefault();try{(e.target||window).dispatchEvent(mk(e,d))}catch(x){}return}
+ if(blk[c]){e.stopImmediatePropagation();e.preventDefault()}}
+addEventListener('keydown',onKey,true);addEventListener('keyup',onKey,true);
+// ---- UI ----
+var host=null;
+function finish(code){var a=listen;listen=null;if(!a)return;
+ if(code!=='Escape'&&!/^(Meta|OS|Tab|ContextMenu)/.test(code)){var old=cur(a);ACT.forEach(function(o){if(o!==a&&cur(o)===code){B[o[0]]=old;if(B[o[0]]===o[2][0])delete B[o[0]]}});B[a[0]]=code;if(code===a[2][0])delete B[a[0]];save();rebuild()}
+ if(host)showKeys(host)}
+function showKeys(h){host=h;var rows='';
+ ACT.forEach(function(a){var chg=cur(a)!==a[2][0],on=listen===a;rows+='<div class="op"><span>'+a[1]+'</span><button class="kb'+(on?' lis':'')+(chg?' chg':'')+'" data-kb="'+a[0]+'">'+(on?'Press a key…':nm(cur(a)))+'</button></div>'});
+ FIX.forEach(function(f){rows+='<div class="op"><span>'+f[0]+'</span><span class="kb fx">'+f[1]+'</span></div>'});
+ h.innerHTML='<div class="tcard kc"><h2>Controls</h2><div class="mu3">Click an orange key, then press the key you want. Esc cancels.</div><div class="kl">'+rows+'</div><div class="sr2" style="justify-content:space-between;margin-top:12px"><button data-ctl="reset">Reset to defaults</button><button class="go" data-ctl="back">Back</button></div></div>';h.style.display='flex'}
+var css=document.createElement('style');css.textContent='.kc{max-height:88vh;display:flex;flex-direction:column}.kc .kl{overflow-y:auto;overflow-x:hidden;margin:8px -6px 0;padding:0 6px;flex:1;min-height:120px}.kc .op button.kb{min-width:66px;padding:7px 12px;border-radius:9px;border:0;background:#ff7a0f!important;color:#1b1206!important;font:800 14px system-ui,sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 0 #b34f00;text-align:center}.kc .op button.kb:hover{filter:brightness(1.1)}.kc .op button.kb.lis{background:#ffd29c!important;animation:kbp .9s ease-in-out infinite}.kc .op button.kb.chg{outline:2px solid #ffd29c;outline-offset:1px}.kc .op .kb.fx{background:#2a3547!important;color:#c9d3e3!important;padding:7px 12px;border-radius:9px;font:700 13px system-ui,sans-serif;min-width:66px;box-shadow:none;cursor:default;display:inline-block}@keyframes kbp{50%{opacity:.55}}';document.head.appendChild(css);
+var oo=openOpts;
+openOpts=function(h){oo(h);h=h||tp;try{var bk=h.querySelector('button.bk');var row=document.createElement('div');row.className='op';row.innerHTML='<span>Controls</span><button data-ctl="open">Edit keybinds</button>';if(bk)bk.parentNode.insertBefore(row,bk);else h.querySelector('.tcard').appendChild(row)}catch(e){}
+ if(!h.__kc){h.__kc=1;h.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-kb],[data-ctl]');if(!b)return;e.stopPropagation();
+  if(b.dataset.ctl==='open'){listen=null;showKeys(h)}
+  else if(b.dataset.ctl==='back'){listen=null;openOpts(h)}
+  else if(b.dataset.ctl==='reset'){B={};save();rebuild();listen=null;showKeys(h)}
+  else if(b.dataset.kb){var a=ACT.filter(function(x){return x[0]===b.dataset.kb})[0];listen=listen===a?null:a;showKeys(h)}},true)}};
+load();rebuild();
+window.__keys={bind:function(id,c){B[id]=c;rebuild()},state:function(){return{B:B,rev:rev,blk:blk}}};
+})()}catch(e){console.error('keys',e)}
+
 // ---- v46 rigged characters (shared skeleton driver) ----
 var RQ={
  mul:function(a,b){return[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]]},
