@@ -2955,6 +2955,7 @@ const pb=(m,x0,y0,z0,x1,y1,z1)=>{m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m
 pb(up,sh[0],sh[1],sh[2],ex,ey,ez);pb(lo,ex,ey,ez,hx,hy,hz);hd.position.set(hx,hy,hz)}
 const armR={c:[.9,Y+.1,.12],g:[.9,Y+.1,.12]},armL={c:[-.55,Y+.05,.02],g:[-.55,Y+.05,.02]};
 const setArm=(g)=>{armR.g=g};
+window.__dlG={tb:tb,hide:function(){dl.visible=false;for(const k in bones)bones[k].visible=false;hands.r.visible=hands.l.visible=false},show:function(){dl.visible=true;for(const k in bones)bones[k].visible=true;hands.r.visible=hands.l.visible=true}};
 // ---------- cards ----------
 const RN=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],SU=['♠','♥','♣','♦'],SC=['#14141a','#c4182c','#14141a','#c4182c'];
 const faceCache={};const cardGeo=new THREE.PlaneGeometry(CW,CH);
@@ -3104,6 +3105,7 @@ if(mode==='play'){if(near()&&!nearestLoot()){const pr=$('pr');pr.textContent='Pr
 const k=1-Math.exp(-6*dt);armR.c=armR.c.map((v,i)=>v+(armR.g[i]-v)*(1-Math.exp(-15*dt)));armL.c=armL.c.map((v,i)=>v+(armL.g[i]-v)*k);
 const tt=now/1000;torso.position.y=.86+Math.sin(tt*1.4)*.004;head.rotation.y=Math.sin(tt*.5)*.18;head.rotation.x=.06+Math.sin(tt*.7)*.03;
 ikLocal(bones.ru,bones.rl,hands.r,SH.r,armR.c,1);ikLocal(bones.lu,bones.ll,hands.l,SH.l,armL.c,-1);
+try{if(window.__dlUpd)window.__dlUpd(armR.c,armL.c,tt,dt)}catch(_){}
 if(mode==='bj'){const e1=1-Math.exp(-5*dt),tx=SEAT.x,tz=SEAT.z;cam.position.x+=(tx-cam.position.x)*e1;cam.position.z+=(tz-cam.position.z)*e1;cam.position.y+=(SEATY-cam.position.y)*e1;P.x=cam.position.x;P.z=cam.position.z;
 const px=(mx-.5)*.09,py=(my-.5)*.05;let dy=-(P.yaw)+(-px);dy=Math.atan2(Math.sin(dy),Math.cos(dy));P.yaw+=dy*e1;P.pit+=((-.6-py)-P.pit)*e1;cam.rotation.set(P.pit,P.yaw,0);hud()}
 _rb.call(R,s,c)};
@@ -3185,13 +3187,128 @@ s.onload=function(){C=window.HLCloud;if(!C)return;
 document.head.appendChild(s);
 window.__cloudSave={label:label,sync:sync,flushAll:flushAll,state:function(){return state}};
 })()}catch(e){console.error('cloud saves',e)}
+// ---- v46 rigged characters (shared skeleton driver) ----
+var RQ={
+ mul:function(a,b){return[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]]},
+ inv:function(a){return[-a[0],-a[1],-a[2],a[3]]},
+ ax:function(x,y,z,t){var s=Math.sin(t/2);return[x*s,y*s,z*s,Math.cos(t/2)]},
+ rx:function(t){return RQ.ax(1,0,0,t)},ry:function(t){return RQ.ax(0,1,0,t)},rz:function(t){return RQ.ax(0,0,1,t)},
+ id:function(){return[0,0,0,1]},
+ rot:function(q,v){var x=v[0],y=v[1],z=v[2],qx=q[0],qy=q[1],qz=q[2],qw=q[3];
+  var tx=2*(qy*z-qz*y),ty=2*(qz*x-qx*z),tz=2*(qx*y-qy*x);
+  return[x+qw*tx+qy*tz-qz*ty,y+qw*ty+qz*tx-qx*tz,z+qw*tz+qx*ty-qy*tx]},
+ fromTo:function(a,b){var la=Math.hypot(a[0],a[1],a[2])||1,lb=Math.hypot(b[0],b[1],b[2])||1;a=[a[0]/la,a[1]/la,a[2]/la];b=[b[0]/lb,b[1]/lb,b[2]/lb];
+  var d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  if(d>.999999)return[0,0,0,1];
+  if(d<-.999999){var p=Math.abs(a[0])<.9?[1,0,0]:[0,1,0];var c=[a[1]*p[2]-a[2]*p[1],a[2]*p[0]-a[0]*p[2],a[0]*p[1]-a[1]*p[0]];var l=Math.hypot(c[0],c[1],c[2]);return[c[0]/l,c[1]/l,c[2]/l,0]}
+  var c2=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];var w=1+d,n=Math.hypot(c2[0],c2[1],c2[2],w);return[c2[0]/n,c2[1]/n,c2[2]/n,w/n]},
+ sl:function(a,b,t){var d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],s=d<0?-1:1,o=[];for(var i=0;i<4;i++)o.push(a[i]*(1-t)+b[i]*t*s);var n=Math.hypot(o[0],o[1],o[2],o[3]);return[o[0]/n,o[1]/n,o[2]/n,o[3]/n]}
+};
+function RigK(root){var self=this;self.root=root;self.b={};self.order=[];self.R={};self.hip=[0,0,0];
+ root.updateMatrixWorld(true);
+ (function walk(o,Pq,Pb){var q=[o.quaternion.x,o.quaternion.y,o.quaternion.z,o.quaternion.w],Wq=RQ.mul(Pq,q);
+  if(o.isBone){var n=String(o.name).replace(/^mixamorig:?/,''),e=o.matrixWorld.elements;
+   self.b[n]={o:o,q0:q,p0:[o.position.x,o.position.y,o.position.z],Wp:Pq,wpos:[e[12],e[13],e[14]],par:Pb};self.order.push(n);Pb=n}
+  for(var i=0;i<o.children.length;i++)walk(o.children[i],Wq,Pb)})(root,[0,0,0,1],null)}
+RigK.prototype.has=function(n){return!!this.b[n]};
+// R[name] = extra rotation (quaternion array) in rig space (x=left, y=up, z=forward), applied about the bone's own joint; children inherit it
+RigK.prototype.clear=function(){this.R={};this.hip=[0,0,0]};
+RigK.prototype.add=function(n,q){var c=this.R[n];this.R[n]=c?RQ.mul(q,c):q};
+RigK.prototype.apply=function(){var o,n,b,R,i;
+ for(i=0;i<this.order.length;i++){n=this.order[i];b=this.b[n];R=this.R[n];
+  if(R){var q=RQ.mul(RQ.inv(b.Wp),RQ.mul(R,RQ.mul(b.Wp,b.q0)));b.o.quaternion.set(q[0],q[1],q[2],q[3])}else b.o.quaternion.set(b.q0[0],b.q0[1],b.q0[2],b.q0[3]);
+  if(i===0){var h=RQ.rot(RQ.inv(b.Wp),this.hip);b.o.position.set(b.p0[0]+h[0],b.p0[1]+h[1],b.p0[2]+h[2])}}};
+// forward kinematics in rig space: animated joint positions and total world deltas
+RigK.prototype.fk=function(){var D={},Pz={},i,n,b,R,pd,pp;
+ for(i=0;i<this.order.length;i++){n=this.order[i];b=this.b[n];R=this.R[n]||[0,0,0,1];
+  if(b.par){pd=D[b.par];D[n]=RQ.mul(pd,R);var off=RQ.rot(pd,[b.wpos[0]-this.b[b.par].wpos[0],b.wpos[1]-this.b[b.par].wpos[1],b.wpos[2]-this.b[b.par].wpos[2]]);pp=Pz[b.par];Pz[n]=[pp[0]+off[0],pp[1]+off[1],pp[2]+off[2]]}
+  else{D[n]=R;Pz[n]=[b.wpos[0]+this.hip[0],b.wpos[1]+this.hip[1],b.wpos[2]+this.hip[2]]}}
+ return{D:D,P:Pz}};
+// two-bone IK on one arm (side 'Left'|'Right'); target in rig space; pole = elbow direction hint
+RigK.prototype.ik=function(side,T,pole){var A=side+'Arm',F=side+'ForeArm',H=side+'Hand';if(!this.b[A]||!this.b[F]||!this.b[H])return;
+ delete this.R[A];delete this.R[F];
+ var k=this.fk(),b=this.b,Dp=b[A].par?k.D[b[A].par]:[0,0,0,1],S=k.P[A];
+ var e0=[b[F].wpos[0]-b[A].wpos[0],b[F].wpos[1]-b[A].wpos[1],b[F].wpos[2]-b[A].wpos[2]],h0=[b[H].wpos[0]-b[F].wpos[0],b[H].wpos[1]-b[F].wpos[1],b[H].wpos[2]-b[F].wpos[2]];
+ var l1=Math.hypot(e0[0],e0[1],e0[2]),l2=Math.hypot(h0[0],h0[1],h0[2]);
+ var dx=T[0]-S[0],dy=T[1]-S[1],dz=T[2]-S[2],d=Math.hypot(dx,dy,dz)||1e-4,mx=(l1+l2)*.999,mn=Math.abs(l1-l2)+.001;if(d>mx)d=mx;if(d<mn)d=mn;
+ var u=[dx,dy,dz],ul=Math.hypot(u[0],u[1],u[2])||1;u=[u[0]/ul,u[1]/ul,u[2]/ul];
+ var a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));
+ var pd=pole[0]*u[0]+pole[1]*u[1]+pole[2]*u[2],pv=[pole[0]-u[0]*pd,pole[1]-u[1]*pd,pole[2]-u[2]*pd],pl=Math.hypot(pv[0],pv[1],pv[2])||1;pv=[pv[0]/pl,pv[1]/pl,pv[2]/pl];
+ var E=[S[0]+u[0]*a+pv[0]*h,S[1]+u[1]*a+pv[1]*h,S[2]+u[2]*a+pv[2]*h],Tc=[S[0]+u[0]*d,S[1]+u[1]*d,S[2]+u[2]*d];
+ var F1=RQ.fromTo(RQ.rot(Dp,e0),[E[0]-S[0],E[1]-S[1],E[2]-S[2]]),Dw1=RQ.mul(F1,Dp);
+ this.R[A]=RQ.mul(RQ.inv(Dp),Dw1);
+ var F2=RQ.fromTo(RQ.rot(Dw1,h0),[Tc[0]-E[0],Tc[1]-E[1],Tc[2]-E[2]]),Dw2=RQ.mul(F2,Dw1);
+ this.R[F]=RQ.mul(RQ.inv(Dw1),Dw2)};
+// ---------- Winter Shoveler motion ----------
+// s: {ph walk phase, sp 0..1 walk amount, run 0..1, act 0..1 dig/use amount, p 0..1 dig cycle, c tool index, pit look pitch, t time}
+function shovPose(r,s){r.clear();var a=s.sp,k=1+.55*s.run,S=Math.sin(s.ph),C=Math.cos(s.ph),t=s.t,i;
+ var lean=.07*a+.16*s.run;
+ // idle breathing
+ var br=Math.sin(t*1.9),sw=Math.sin(t*1.1);
+ r.add('Spine1',RQ.rx(.012*br+lean*.5));r.add('Spine',RQ.rx(lean*.5));r.add('Head',RQ.rx(-.012*br));
+ r.add('LeftArm',RQ.rz(.015*br));r.add('LeftShoulder',RQ.rz(.01*br));
+ // legs
+ var amp=.55*a*k,ka=a*(.10+.75*k*.9);
+ r.add('LeftUpLeg',RQ.rx(-amp*S));r.add('RightUpLeg',RQ.rx(amp*S));
+ r.add('LeftLeg',RQ.rx(ka*(.25+.75*Math.max(0,C))*.9));r.add('RightLeg',RQ.rx(ka*(.25+.75*Math.max(0,-C))*.9));
+ r.add('LeftFoot',RQ.rx(-.35*amp*S+.2*ka*Math.max(0,C)));r.add('RightFoot',RQ.rx(.35*amp*S+.2*ka*Math.max(0,-C)));
+ // arms (right arm carries the shovel, so it swings less)
+ r.add('LeftArm',RQ.rx(.55*a*k*S));r.add('LeftForeArm',RQ.rx(-(.12+.5*s.run)*a));
+ r.add('RightArm',RQ.rx(-.16*a*k*S));
+ // torso twist and bob
+ r.add('Hips',RQ.ry(.11*a*k*S));r.add('Spine1',RQ.ry(-.14*a*k*S));r.add('Spine2',RQ.rz(.03*a*S));
+ var bob=.011*a*k*Math.cos(2*s.ph)-.004*a;r.hip=[0,bob,0];
+ // look
+ r.add('Neck',RQ.rx(-s.pit*.25));r.add('Head',RQ.rx(-s.pit*.45));
+ var A=s.act;
+ if(A>.01){
+  if(s.c<3){ // dig swing (same timing as the first-person tool): hinge forward, push the blade down and forward, pull back
+   var p=s.p,st=p<.3?Math.sin(p/.3*Math.PI/2):Math.cos((p-.3)/.7*Math.PI/2),rt=(p>.45&&p<.85)?Math.sin((p-.45)/.4*Math.PI):0;
+   r.add('Spine',RQ.rx(A*(.1+.32*st-.1*rt)));r.add('Spine1',RQ.rx(A*.1*st));r.add('Spine1',RQ.ry(A*(.1-.3*st)));
+   r.add('RightArm',RQ.rx(A*(-.1-.5*st+.5*rt)));r.add('RightForeArm',RQ.rx(A*(-.2*st+.15*rt)));
+   r.add('LeftArm',RQ.rx(A*(-.4*st+.2*rt)));r.add('LeftForeArm',RQ.rx(A*-.3*st));
+   r.add('Neck',RQ.rx(A*-.15*st));r.hip=[r.hip[0],r.hip[1]-.02*A*st,r.hip[2]+.02*A*st]}
+  else{ // held tools (vacuums, blower): arms up in front, with a little rumble
+   var rum=Math.sin(t*63)*.012*A;
+   r.add('Spine',RQ.rx(A*.1));r.add('RightArm',RQ.rx(A*(-.4-s.pit*.25)+rum));r.add('RightForeArm',RQ.rx(A*-.35));
+   r.add('LeftArm',RQ.rx(A*(-.75-s.pit*.25)-rum));r.add('LeftArm',RQ.rz(A*-.35));r.add('LeftForeArm',RQ.rx(A*-.6));r.add('Neck',RQ.rx(A*.06))}}
+ r.apply()}
+// ---------- Casino dealer motion: arms follow the old table-space hand targets (shoulder-relative), body leans over the table ----------
+// s: {t, rl:[x,y,z] hand offset from the left(+x) shoulder, rr: same for the right(-x) one (old units, x left, y up, z forward), hy/hp head look}
+function dealerPose(r,s){r.clear();var t=s.t,br=Math.sin(t*1.4);
+ var L=r.b.LeftArm,F=r.b.LeftForeArm,H=r.b.LeftHand,l1=Math.hypot(F.wpos[0]-L.wpos[0],F.wpos[1]-L.wpos[1],F.wpos[2]-L.wpos[2]),l2=Math.hypot(H.wpos[0]-F.wpos[0],H.wpos[1]-F.wpos[1],H.wpos[2]-F.wpos[2]);
+ var ratio=(l1+l2)/.92,fz=Math.max(s.rl[2],s.rr[2],0),th=Math.min(1,fz/1.1)*.5;
+ r.add('Spine',RQ.rx(th*.4));r.add('Spine1',RQ.rx(th*.3+.012*br));r.add('Spine2',RQ.rx(th*.3));
+ r.add('Head',RQ.ry(Math.sin(t*.5)*.18+(s.hy||0)));r.add('Head',RQ.rx(Math.sin(t*.7)*.03+(s.hp||0)-th*.35));
+ var k=r.fk(),SL=k.P.LeftArm,SR=k.P.RightArm;
+ r.ik('Left',[SL[0]+s.rl[0]*ratio,SL[1]+s.rl[1]*ratio,SL[2]+s.rl[2]*ratio],[.5,-.8,-.3]);
+ r.ik('Right',[SR[0]+s.rr[0]*ratio,SR[1]+s.rr[1]*ratio,SR[2]+s.rr[2]*ratio],[-.5,-.8,-.3]);
+ r.apply();return th}
+
+// ---- v46 casino dealer model (rigged, IK-driven by the old hand targets; the box dealer stays as a fallback) ----
+try{(function(){
+if(!(/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname)))return;
+var D={src:null,rig:null,loading:0,failed:0,on:0,t0:0,h:null},SHR=[.27,1.52,-.42],SHL=[-.27,1.52,-.42],DS=1.95;
+function prep(sc){var lin=R.outputEncoding!==THREE.sRGBEncoding;sc.traverse(function(o){if(!o.isMesh)return;o.raycast=function(){};o.frustumCulled=false;o.castShadow=true;o.receiveShadow=false;var m=o.material;if(m){m.metalness=0;if(o.isSkinnedMesh)m.skinning=true;if(m.map&&lin){m.map.encoding=THREE.LinearEncoding;m.map.needsUpdate=true}m.needsUpdate=true}})}
+function attach(){var G=window.__dlG;if(!G||!G.tb)throw new Error('no table');var h=new THREE.Group();h.position.set(0,.1,-.42);D.src.scale.setScalar(DS);h.add(D.src);G.tb.add(h);G.hide();D.h=h;D.on=1}
+function load(){if(D.loading||D.failed||D.src)return;if(!THREE.GLTFLoader){D.failed=1;return}D.loading=1;
+ fetch(new URL('dealer.glb',location.href).href).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(buf){
+  new THREE.GLTFLoader().parse(buf,'',function(g){try{prep(g.scene);D.rig=new RigK(g.scene);D.src=g.scene;attach()}catch(e){D.failed=1;console.error('dealer',e)}D.loading=0},function(){D.loading=0;D.failed=1})}).catch(function(){D.loading=0;D.failed=1})}
+window.__dlUpd=function(rc,lc,tt,dt){
+ if(!D.src&&!D.loading&&!D.failed&&typeof mode!=='undefined'&&mode!=='title'&&mode!=='menu'){D.t0+=dt;if(D.t0>3)load()}
+ if(!D.on)return;
+ try{dealerPose(D.rig,{t:tt,rl:[rc[0]-SHR[0],rc[1]-SHR[1],rc[2]-SHR[2]],rr:[lc[0]-SHL[0],lc[1]-SHL[1],lc[2]-SHL[2]]})}
+ catch(e){D.on=0;console.error('dealer pose',e);try{D.h.visible=false;window.__dlG.show()}catch(_){}}};
+window.__dealer=D;
+})()}catch(e){console.error('dealer',e)}
+
 // ---- v44 co-op ----
 try{document.documentElement.classList.remove('pre')}catch(e){}
 try{var ab0=document.getElementById('abtn');if(ab0)ab0.remove();showAdm=function(){}}catch(e){}
 try{(function(){
 if(!(/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname)))return;
 var GAME='last-snowflake',co={room:null,role:null,ch:null,sub:0,peer:null,peerName:'',joined:false,seen:0,snap:null,invited:{}};
-var C=null,S=null,lastC=0,lastOwn=[],lastLV={},lastStorm=0,lastD=new Float32Array(V),av=null,avT={x:0,z:0,yaw:0,on:0},fullT=0;
+var C=null,S=null,lastC=0,lastOwn=[],lastLV={},lastStorm=0,lastD=new Float32Array(V),av=null,avT={x:0,z:0,yaw:0,on:0,c:2,a:0,pt:0},fullT=0;
 function uid(){return C&&C.user()&&C.user().id}
 function myName(){return(S&&S.username&&S.username())||((C&&C.user()&&C.user().email)||'Player').split('@')[0]}
 function active(){return !!(co.ch&&co.sub&&co.peer&&(co.role==='host'||co.joined))}
@@ -3225,7 +3342,7 @@ function onMsg(p){
   var first=!co.peer;co.peer=p.f;co.peerName=p.n||'Friend';co.seen=Date.now();sendSnap(true);if(first){toast(co.peerName+' joined your game');avShow()}paintB();return}
  if(co.role==='guest'&&!co.joined&&p.t==='snap'){co.snap=p;co.peer=p.f;co.peerName=p.hn||'Host';jReady();return}
  if(!co.peer||p.f!==co.peer)return;co.seen=Date.now();
- if(p.t==='p'){avT.x=p.x;avT.z=p.z;avT.yaw=p.y;if(!avT.on){avT.on=1;if(av){av.position.set(p.x,0,p.z)}}avShow()}
+ if(p.t==='p'){avT.x=p.x;avT.z=p.z;avT.yaw=p.y;avT.c=(p.c|0);avT.a=p.a?1:0;avT.pt=+p.pt||0;if(!avT.on){avT.on=1;if(av){av.position.set(p.x,0,p.z)}}avShow()}
  else if(p.t==='snow'){var a=p.c||[],g=0;for(var j=0;j+1<a.length;j+=2){var i=a[j],v=a[j+1]/1000;if(i>=0&&i<V&&!FZ[i]&&v<D[i]){rem-=D[i]-v;D[i]=v;paint(i);lastD[i]=v;g=1}}if(g)dirty=1}
  else if(p.t==='st'){var ch=0,msg='';
   if(p.dc){coins+=p.dc;lastC+=p.dc;if(coins<0){coins=0;lastC=0}ch=1}
@@ -3249,16 +3366,21 @@ function tick(){if(!active())return;
  if(storm!==lastStorm){lastStorm=storm;sendSnap(false)}
  if(Date.now()-co.seen>12000)peerLeft()}
 setInterval(tick,250);
-setInterval(function(){if(active()&&mode!=='title')send({t:'p',x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.yaw.toFixed(2)})},100);
-// ---- avatar: Winter Shoveler model (falls back to a simple figure while it loads) ----
-var SH={src:null,loading:0,failed:0},loc=null,hgt=1.896,mscale=.94;
+setInterval(function(){if(active()&&mode!=='title')send({t:'p',x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.yaw.toFixed(2),c:cur,a:ac2>.3?1:0,pt:+P.pit.toFixed(2)})},100);
+// ---- avatar: rigged Winter Shoveler (falls back to a simple figure while it loads) ----
+var SH={src:null,loading:0,failed:0},loc=null,mscale=1.78,pvx=.049,pvz=.05;
 function loadSh(){if(SH.src||SH.loading||SH.failed)return;if(!THREE.GLTFLoader){SH.failed=1;return}SH.loading=1;
- fetch(new URL('shoveler.glb',location.href).href).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(buf){
-  new THREE.GLTFLoader().parse(buf,'',function(g){try{prepSh(g.scene);SH.src=g.scene}catch(e){SH.failed=1}SH.loading=0;onShReady()},function(){SH.loading=0;SH.failed=1})}).catch(function(){SH.loading=0;SH.failed=1})}
-function prepSh(sc){var lin=R.outputEncoding!==THREE.sRGBEncoding;sc.traverse(function(o){if(!o.isMesh)return;o.raycast=function(){};var m=o.material;if(m){m.metalness=0;if(m.map&&lin){m.map.encoding=THREE.LinearEncoding;m.map.needsUpdate=true}m.needsUpdate=true}})}
-function shInst(shadowOnly){var m=SH.src.clone(true);m.scale.setScalar(mscale);var inner=new THREE.Group();inner.rotation.y=Math.PI;inner.add(m);var lean=new THREE.Group();lean.add(inner);var root=new THREE.Group();root.add(lean);
- m.traverse(function(o){if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=false;o.raycast=function(){};if(shadowOnly){o.material=o.material.clone();o.material.colorWrite=false;o.material.depthWrite=false}});
- return{root:root,lean:lean,inner:inner,ph:0,px:0,pz:0,sp:0}}
+ fetch(new URL('shoveler_rig.glb',location.href).href).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(buf){
+  new THREE.GLTFLoader().parse(buf,'',function(g){try{prepSh(g.scene);SH.src=g.scene}catch(e){SH.failed=1;console.error('shoveler',e)}SH.loading=0;onShReady()},function(){SH.loading=0;SH.failed=1})}).catch(function(){SH.loading=0;SH.failed=1})}
+function prepSh(sc){var lin=R.outputEncoding!==THREE.sRGBEncoding;sc.traverse(function(o){if(!o.isMesh)return;o.raycast=function(){};o.frustumCulled=false;var m=o.material;if(m){m.metalness=0;if(o.isSkinnedMesh)m.skinning=true;if(m.map&&lin){m.map.encoding=THREE.LinearEncoding;m.map.needsUpdate=true}m.needsUpdate=true}})}
+function cloneSk(src){var a2b=new Map(),b2a=new Map(),c=src.clone(true);
+ (function pt(x,y){a2b.set(x,y);b2a.set(y,x);for(var i=0;i<x.children.length;i++)pt(x.children[i],y.children[i])})(src,c);
+ c.traverse(function(n){if(!n.isSkinnedMesh)return;var s0=b2a.get(n);n.skeleton=s0.skeleton.clone();n.bindMatrix.copy(s0.bindMatrix);n.skeleton.bones=s0.skeleton.bones.map(function(b){return a2b.get(b)});n.bind(n.skeleton,n.bindMatrix)});
+ return c}
+function shInst(shadowOnly){var m=cloneSk(SH.src),rig=new RigK(m);m.scale.setScalar(mscale);m.position.set(-pvx*mscale,0,-pvz*mscale);
+ var inner=new THREE.Group();inner.rotation.y=Math.PI;inner.add(m);var root=new THREE.Group();root.add(inner);
+ m.traverse(function(o){if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;o.raycast=function(){};if(shadowOnly){o.material=o.material.clone();if(o.isSkinnedMesh)o.material.skinning=true;o.material.colorWrite=false;o.material.depthWrite=false}});
+ return{root:root,inner:inner,m:m,rig:rig,px:0,pz:0,v:0,sp:0,run:0,act:0,p:0,t:0,ph:0}}
 function onShReady(){if(!SH.src)return;mkLocal();if(co.peer)avShow()}
 function mkLocal(){if(loc||!SH.src)return;loc=shInst(true);loc.root.visible=false;world.add(loc.root);if(typeof tp3!=='undefined'&&tp3)setLocDraw(true);try{body.traverse(function(o){if(o.isMesh)o.castShadow=false})}catch(e){}}
 function tag(name){var c=document.createElement('canvas');c.width=256;c.height=64;var x=c.getContext('2d');x.fillStyle='rgba(17,18,20,.82)';x.beginPath();if(x.roundRect)x.roundRect(8,8,240,48,24);else x.rect(8,8,240,48);x.fill();x.fillStyle='#ffd600';x.font='700 28px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(name).slice(0,16),128,33);
@@ -3271,14 +3393,18 @@ function avMake(){var g=new THREE.Group(),m=null;
  var tg=tag(co.peerName||'Friend');g.add(tg);g.userData.nm=co.peerName;g.userData.model=!!m;g.userData.m=m;world.add(g);return g}
 function avShow(){if(!SH.src)loadSh();if(!av||av.userData.nm!==co.peerName||av.userData.model!==!!SH.src){if(av)world.remove(av);av=avMake();if(avT.on)av.position.set(avT.x,0,avT.z)}av.visible=true}
 function avHide(){avT.on=0;if(av)av.visible=false}
-function animM(m,x,z,dt){if(!m)return;var d=Math.hypot(x-m.px,z-m.pz);m.px=x;m.pz=z;var v=dt>0?d/dt:0;if(v>12)v=0;m.sp+=(Math.min(1,v/4.5)-m.sp)*.25;m.ph+=dt*(7+v*.9)*(m.sp>.02?1:0);
- m.lean.position.y=Math.abs(Math.sin(m.ph))*.06*m.sp;m.lean.rotation.x=-.1*m.sp;m.inner.rotation.z=Math.sin(m.ph)*.035*m.sp}
+// drive the skeleton from what the player is doing: walking speed, sprinting, using a tool, where they look
+function animM(m,x,z,dt,c,a,pit,p){if(!m||!m.rig)return;var d=Math.hypot(x-m.px,z-m.pz);m.px=x;m.pz=z;var v=dt>0?d/dt:0;if(v>20)v=m.v;m.v+=(v-m.v)*.35;
+ m.sp+=(Math.min(1,m.v/2.2)-m.sp)*.3;m.run+=(Math.max(0,Math.min(1,(m.v-6)/2.4))-m.run)*.2;m.ph+=dt*(4.2+m.v*.6)*(m.sp>.03?1:0);
+ m.act+=((a>1?1:a)-m.act)*.35;m.t+=dt;
+ if(p===undefined||p===null){if(c<3&&m.act>.05)m.p=(m.p+dt*[2.6,2.2,1.5][c]*(1+.12*(LV.g||0)))%1}else m.p=p;
+ shovPose(m.rig,{ph:m.ph,sp:m.sp,run:m.run,act:m.act,p:m.p,c:c,pit:pit,t:m.t})}
 var lastA=performance.now(),idleT=0;
 setInterval(function(){var now=performance.now(),dt=Math.min(.1,(now-lastA)/1000);lastA=now;
  if(!SH.src&&!SH.loading&&!SH.failed&&mode!=='title'){idleT+=dt;if(idleT>4)loadSh()}
  if(av&&av.visible&&avT.on){var k=.3;av.position.x+=(avT.x-av.position.x)*k;av.position.z+=(avT.z-av.position.z)*k;var y=0;try{y=dAt(av.position.x,av.position.z)}catch(e){}av.position.y=y;
-  var dy=avT.yaw-av.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));av.rotation.y+=dy*.35;av.visible=mode!=='title';animM(av.userData.m,av.position.x,av.position.z,dt)}
- if(loc){var sh=mode!=='title'&&mode!=='cine'&&mode!=='slots'&&mode!=='bj';loc.root.visible=sh;if(sh){var gy=0;try{gy=dAt(P.x,P.z)}catch(e){}loc.root.position.set(P.x,gy,P.z);loc.root.rotation.y=P.yaw;animM(loc,P.x,P.z,dt)}}},33);
+  var dy=avT.yaw-av.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));av.rotation.y+=dy*.35;av.visible=mode!=='title';animM(av.userData.m,av.position.x,av.position.z,dt,avT.c,avT.a,avT.pt)}
+ if(loc){var sh=mode!=='title'&&mode!=='cine'&&mode!=='slots'&&mode!=='bj';loc.root.visible=sh;if(sh){var gy=0;try{gy=dAt(P.x,P.z)}catch(e){}loc.root.position.set(P.x,gy,P.z);loc.root.rotation.y=P.yaw;animM(loc,P.x,P.z,dt,cur,ac2,P.pit,cur<3?ph%1:null)}}},33);
 // ---- third-person view (V or pause menu) ----
 var tp3=false,TPD=3.4,TPS=.5;
 function tpOk(){return tp3&&(mode==='play'||mode==='menu')&&!rid}
@@ -3345,7 +3471,7 @@ whenC(function(){showBtn();
  if(q&&/^[A-Za-z0-9_-]{8,64}$/.test(q)){try{history.replaceState(null,'',location.pathname)}catch(e){}
   var go=function(){if(!uid())return false;co.role='guest';co.invited={};jStatus('Connecting to your friend’s game…',1);if(!openCh(q)){jStatus('Could not connect.',0)}return true};
   C.init().then(function(){if(!go()){jStatus('Sign in to join your friend’s game.',1);C.openAuth();var un=0;C.onChange(function(u){if(u&&!un){un=1;try{C.closeModal()}catch(e){}go()}})}})}});
-window.__coop={state:function(){return{role:co.role,peer:co.peer,joined:co.joined,room:co.room}},panel:panel};
+window.__coop={state:function(){return{role:co.role,peer:co.peer,joined:co.joined,room:co.room}},panel:panel,inst:function(){return{loc:loc,av:av&&av.userData.m,avT:avT}}};
 })()}catch(e){console.error('coop',e)}
 // ---- main loop ----
 reset();upd();hud();story();cam.position.set(P.x,2.5,P.z);cam.rotation.set(P.pit,P.yaw,0);
