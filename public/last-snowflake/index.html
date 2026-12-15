@@ -3351,7 +3351,7 @@ window.__dealer=D;
 
 // ---- v44 co-op ----
 try{document.documentElement.classList.remove('pre')}catch(e){}
-try{var ab0=document.getElementById('abtn');if(ab0)ab0.remove();showAdm=function(){}}catch(e){}
+try{document.querySelectorAll('#pz #abtn').forEach(b=>{b.removeAttribute('id');b.onclick=()=>showAdm()})}catch(e){}
 try{(function(){
 if(!(/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname)))return;
 var GAME='last-snowflake',co={room:null,role:null,ch:null,sub:0,peer:null,peerName:'',joined:false,seen:0,snap:null,invited:{}};
