@@ -4148,13 +4148,21 @@ const fm=new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:t
 vertexShader:`attribute float aF;varying float vF;varying vec2 vUv;void main(){vUv=uv;vF=aF;vec4 wp=modelMatrix*instanceMatrix*vec4(position,1.0);gl_Position=projectionMatrix*viewMatrix*wp;}`,
 fragmentShader:`uniform sampler2D uMap;uniform vec3 uLit;varying float vF;varying vec2 vUv;void main(){float a=texture2D(uMap,vUv).a*vF;if(a<.01)discard;gl_FragColor=vec4(uLit*vec3(.6,.68,.82),a*.55);}`});
 fpM=new T.InstancedMesh(fg,fm,FPN);fpM.frustumCulled=false;const z=new T.Matrix4().makeScale(0,0,0);for(let i=0;i<FPN;i++){fpM.setMatrixAt(i,z);fpP.push([0,0])}fpM.renderOrder=2;world.add(fpM)}catch(e){console.error('v52 fp',e)}
-let fpLx=null,fpLz=0,fpSide=1;const o3f=new T.Object3D(),Z0=new T.Matrix4().makeScale(0,0,0);
-function footStep(dt){if(!fpM)return;
+let fpLx=null,fpLz=0,fpSide=1;const o3f=new T.Object3D(),Z0=new T.Matrix4().makeScale(0,0,0),fpH=new Float32Array(FPN),fpY=new Float32Array(FPN),fpN=new T.Vector3(),fpQ=new T.Quaternion(),fpQ2=new T.Quaternion(),UP=new T.Vector3(0,1,0);
+// place a print flush with the snow: sit on the surface and tilt to its slope
+function fpSet(i,x,z,yaw){const e=.18,h=dAt(x,z),hx=dAt(x+e,z)-dAt(x-e,z),hz=dAt(x,z+e)-dAt(x,z-e);fpN.set(-hx/(2*e),1,-hz/(2*e)).normalize();
+fpQ.setFromUnitVectors(UP,fpN);fpQ2.setFromAxisAngle(UP,yaw);o3f.quaternion.copy(fpQ).multiply(fpQ2);o3f.position.set(x,h+.012,z);o3f.scale.set(1,1,1);o3f.updateMatrix();fpM.setMatrixAt(i,o3f.matrix);fpH[i]=h}
+function fpKill(i){fpL[i]=0;fpA.array[i]=0;fpM.setMatrixAt(i,Z0)}
+let fpChk=0;
+function footStep(dt){if(!fpM)return;let mat=false;
 if(mode==='play'&&typeof P!=='undefined'&&!(typeof rid!=='undefined'&&rid)){if(fpLx===null){fpLx=P.x;fpLz=P.z}const dx=P.x-fpLx,dz=P.z-fpLz,dd=Math.hypot(dx,dz);
-if(dd>.62){const h=dAt(P.x,P.z);if(h>.05&&dd<3){const yaw=Math.atan2(-dx,-dz),sx=Math.cos(yaw)*.13*fpSide,sz=-Math.sin(yaw)*.13*fpSide;fpSide=-fpSide;const x=P.x+sx,z=P.z+sz;
-o3f.position.set(x,dAt(x,z)+.008,z);o3f.rotation.set(0,yaw,0);o3f.updateMatrix();const i=fpI++%FPN;fpM.setMatrixAt(i,o3f.matrix);fpL[i]=1;fpP[i][0]=x;fpP[i][1]=z;fpM.instanceMatrix.needsUpdate=true}fpLx=P.x;fpLz=P.z}}
-let ch=false;for(let i=0;i<FPN;i++){if(fpL[i]<=0)continue;fpL[i]-=dt/45;if(dAt(fpP[i][0],fpP[i][1])<.04)fpL[i]=0;if(fpL[i]<=0){fpL[i]=0;fpM.setMatrixAt(i,Z0);fpM.instanceMatrix.needsUpdate=true}fpA.array[i]=Math.min(1,fpL[i]*3);ch=true}
-if(ch)fpA.needsUpdate=true}
+if(dd>.62){const air=typeof jy!=='undefined'&&jy>.12;if(!air&&dAt(P.x,P.z)>.06&&dd<3){const yaw=Math.atan2(-dx,-dz),sx=Math.cos(yaw)*.13*fpSide,sz=-Math.sin(yaw)*.13*fpSide;fpSide=-fpSide;const x=P.x+sx,z=P.z+sz;
+if(dAt(x,z)>.06){const i=fpI++%FPN;fpSet(i,x,z,yaw);fpY[i]=yaw;fpL[i]=1;fpP[i][0]=x;fpP[i][1]=z;mat=true}}fpLx=P.x;fpLz=P.z}}
+fpChk-=dt;const chk=fpChk<=0;if(chk)fpChk=.15;let ch=false;
+for(let i=0;i<FPN;i++){if(fpL[i]<=0)continue;fpL[i]-=dt/45;
+if(chk){const h=dAt(fpP[i][0],fpP[i][1]);if(h<.05||h<fpH[i]-.035){fpKill(i);mat=true;ch=true;continue}if(Math.abs(h-fpH[i])>.004){fpSet(i,fpP[i][0],fpP[i][1],fpY[i]);mat=true}}
+if(fpL[i]<=0){fpKill(i);mat=true}else fpA.array[i]=Math.min(1,fpL[i]*3);ch=true}
+if(mat)fpM.instanceMatrix.needsUpdate=true;if(ch)fpA.needsUpdate=true}
 // breath: a soft puff in front of the face every few seconds
 const brU={uPx:{value:800},uLit:{value:new T.Color(1,1,1)}};const BRN=24,brP=new Float32Array(BRN*3),brV=new Float32Array(BRN*3),brL=new Float32Array(BRN);let brI=0,brT=2,brPts=null;
 try{const g2=new T.BufferGeometry();g2.setAttribute('position',new T.BufferAttribute(brP,3));g2.setAttribute('aL',new T.BufferAttribute(brL,1));
@@ -4202,7 +4210,7 @@ if(mode==='play'&&!(typeof rid!=='undefined'&&rid)&&typeof walkT!=='undefined'&&
 try{_r52.call(R,a,b)}finally{if(did){b.position.y-=bobY;b.rotation.z-=bobR}}};
 // first application (quiet) once everything above exists
 applyQ(Q(),true);
-window.__v52ok=1;
+window.__v52ok=1;G52.fp=()=>{const o=[];for(let i=0;i<FPN;i++)if(fpL[i]>0)o.push([+fpP[i][0].toFixed(2),+fpP[i][1].toFixed(2),+fpH[i].toFixed(3),+dAt(fpP[i][0],fpP[i][1]).toFixed(3)]);return o};
 }catch(e){console.error('v52 graphics',e)}})();
 
 // ---- v48 ending: the snow globe, the workshop and the old man ----
