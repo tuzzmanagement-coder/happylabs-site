@@ -2279,7 +2279,7 @@ else{hp('box',0,.8,bz+1.1,2.6,1.6,1.6,0,0,0xbfe3f0);hp('box',0,1.7,bz+1.1,2.8,.1
 // ---------- 5. parked snowy cars ----------
 const CCOL=[0xc0392b,0x2d6ac0,0x2f9e5b,0x222428,0xb8bec6,0xe8c32a,0x1a9aa0,0xe0701a,0xf0f0f0,0x7a3fa0,0x8a5a3a];
 const KINDS=['sedan','hatch','pickup','van','suv'];
-function carAt(x,z,yaw,kind,col,drv){const sv=ctx;ctx={x:x,z:z,ry:yaw};const k=(l,y,zz,sx,sy,sz,c)=>hp('box',0,y,zz,sx,sy,sz,0,0,c),b=(x2,y,zz,sx,sy,sz,c)=>hp('box',x2,y,zz,sx,sy,sz,0,0,c);
+function carAt(x,z,yaw,kind,col,drv){if(window.__CARQ){window.__CARQ.push({x:x,z:z,yaw:yaw,kind:kind,drv:!!drv});window.__CARS.push({x:x,z:z,c:cosA(yaw),s:sinA(yaw),b:[]});return}const sv=ctx;ctx={x:x,z:z,ry:yaw};const k=(l,y,zz,sx,sy,sz,c)=>hp('box',0,y,zz,sx,sy,sz,0,0,c),b=(x2,y,zz,sx,sy,sz,c)=>hp('box',x2,y,zz,sx,sy,sz,0,0,c);
 let L=4.4,wy=.34,wz=1.35;
 if(kind==='sedan'){k(0,.62,0,1.8,.55,4.4,col);k(0,1.22,-.15,1.62,.45,2.1,0x20262e);k(0,1.5,-.15,1.66,.1,2.15,col);k(0,1.7,-.15,1.74,.3,2.2,WH);k(0,1.0,1.45,1.76,.18,1.3,WH);k(0,1.0,-1.75,1.76,.18,.95,WH)}
 else if(kind==='hatch'){L=3.8;wz=1.15;k(0,.62,0,1.75,.55,3.8,col);k(0,1.22,-.35,1.6,.5,2.5,0x20262e);k(0,1.52,-.35,1.64,.1,2.55,col);k(0,1.72,-.35,1.72,.3,2.6,WH);k(0,1.0,1.2,1.7,.18,1.0,WH)}
@@ -2290,7 +2290,7 @@ for(const sx of[-1,1])for(const sz of[-1,1]){hp('cyl',sx*.92,wy,sz*wz,.66,.26,.6
 hp('box',.6,.66,L/2,.34,.14,.05,0,0,0xffe9a0);hp('box',-.6,.66,L/2,.34,.14,.05,0,0,0xffe9a0);hp('box',.6,.7,-L/2,.34,.14,.05,0,0,0xc02020);hp('box',-.6,.7,-L/2,.34,.14,.05,0,0,0xc02020);
 hp('box',0,.5,0,1.9,.14,L*.55,0,0,WH);
 {const BX={sedan:[[0,2.2,1.02,.95],[-.15,1.1,1.88,.88]],hatch:[[0,1.9,1.02,.9],[-.35,1.3,1.9,.88]],pickup:[[1.9,.5,1.07,1.0],[.5,.9,1.95,.9],[-1.55,1.15,1.02,1.0]],van:[[0,2.6,2.32,1.0]],suv:[[0,2.35,1.08,.95],[-.2,1.55,2.1,.9]]};window.__CARS.push({x:x,z:z,c:cosA(yaw),s:sinA(yaw),b:BX[kind]||BX.sedan})}ctx=sv}
-const carsDone=[];window.__CARS=[];
+const carsDone=[];window.__CARS=[];window.__CARQ=[];
 for(const dir of[0,1])LN.forEach(c=>{for(const sd of[-1,1]){let a=-80+rnd()*6;while(a<80){const pos=a;a+=7+rnd()*7;if(LN.some(l=>Math.abs(pos-l)<7)||rnd()<.5)continue;
 const off=2.35*sd,x=dir?c+off:pos,z=dir?pos:c+off;if(FZ[idx(x,z)]!==0||Math.hypot(x,z-6)<6||OB.some(o=>Math.hypot(o[0]-x,o[1]-z)<o[2]+2.2)||window.__CARS.some(q=>Math.hypot(q.x-x,q.z-z)<5.2))continue;
 const yaw=(dir?0:PI/2)+(rnd()<.5?PI:0);carAt(x,z,yaw,pick(KINDS),pick(CCOL));carsDone.push(1)}}});
@@ -4212,6 +4212,223 @@ try{_r52.call(R,a,b)}finally{if(did){b.position.y-=bobY;b.rotation.z-=bobR}}};
 applyQ(Q(),true);
 window.__v52ok=1;G52.fp=()=>{const o=[];for(let i=0;i<FPN;i++)if(fpL[i]>0)o.push([+fpP[i][0].toFixed(2),+fpP[i][1].toFixed(2),+fpH[i].toFixed(3),+dAt(fpP[i][0],fpP[i][1]).toFixed(3)]);return o};
 }catch(e){console.error('v52 graphics',e)}})();
+
+// ---- v53 realistic cars: lofted bodies, glass greenhouses, alloy wheels, lights, trim, snow; nine body types; instanced; surface-relative collision ----
+;(function(){try{
+const T=THREE,PI=Math.PI,Q=()=>((window.__FX&&window.__FX.q)|0);
+const CQ=window.__CARQ||[];const CARS=window.__CARS||[];
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lp=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const hsh=(a,b)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s)};
+function mono(pts){const n=pts.length,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),d=[],m=new Array(n).fill(0);for(let i=0;i<n-1;i++)d.push((ys[i+1]-ys[i])/(xs[i+1]-xs[i]));m[0]=d[0];m[n-1]=d[n-2];
+for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+for(let i=0;i<n-1;i++){if(d[i]===0){m[i]=0;m[i+1]=0;continue}const a=m[i]/d[i],b=m[i+1]/d[i],s=a*a+b*b;if(s>9){const t=3/Math.sqrt(s);m[i]=t*a*d[i];m[i+1]=t*b*d[i]}}
+return z=>{if(z<=xs[0])return ys[0];if(z>=xs[n-1])return ys[n-1];let i=0;while(z>xs[i+1])i++;const h=xs[i+1]-xs[i],t=(z-xs[i])/h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h*m[i+1]}}
+const pw=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);
+
+// ---------------- materials ----------------
+function cvT(w,h,fn,rep){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(rep){t.wrapS=t.wrapT=T.RepeatWrapping}t.anisotropy=4;return t}
+const grilleT=cvT(128,64,(x,w,h)=>{x.fillStyle='#0b0c0e';x.fillRect(0,0,w,h);x.strokeStyle='#3a3d44';x.lineWidth=2;for(let r=0;r<6;r++)for(let c=0;c<12;c++){const cx=c*11+(r%2)*5.5,cy=r*11+5;x.beginPath();for(let k=0;k<6;k++){const a=k/6*6.283;x.lineTo(cx+Math.cos(a)*5,cy+Math.sin(a)*5)}x.closePath();x.stroke()}},1);
+grilleT.repeat.set(3,1.5);
+const plateT=cvT(256,64,(x,w,h)=>{x.fillStyle='#f4f4ef';x.fillRect(0,0,w,h);x.strokeStyle='#1c2a55';x.lineWidth=5;x.strokeRect(3,3,w-6,h-6);x.fillStyle='#1c2a55';x.font='bold 40px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('HLB 2026',w/2,h/2+2)});
+const MAT={
+paint:new T.MeshPhysicalMaterial({color:0xffffff,metalness:.45,roughness:.3,clearcoat:.8,clearcoatRoughness:.12,envMapIntensity:1.2}),
+glass:new T.MeshPhysicalMaterial({color:0x06090d,metalness:0,roughness:.02,reflectivity:.9,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.6}),
+black:new T.MeshStandardMaterial({color:0x16181c,metalness:.1,roughness:.62}),
+chrome:new T.MeshStandardMaterial({color:0xe9eef3,metalness:1,roughness:.1,envMapIntensity:1.3}),
+light:new T.MeshStandardMaterial({color:0xf4f8ff,metalness:.3,roughness:.04,emissive:0x2a2c30,envMapIntensity:1.6}),
+tail:new T.MeshStandardMaterial({color:0xa50e18,metalness:.2,roughness:.18,emissive:0x3a0306}),
+amber:new T.MeshStandardMaterial({color:0xe08a12,metalness:.2,roughness:.2,emissive:0x2a1200}),
+grille:new T.MeshStandardMaterial({color:0xffffff,map:grilleT,metalness:.4,roughness:.5}),
+plate:new T.MeshStandardMaterial({color:0xffffff,map:plateT,roughness:.5}),
+snow:new T.MeshStandardMaterial({color:0xf3f7fc,roughness:.9,metalness:0,emissive:0x0a0e14}),
+rubber:new T.MeshStandardMaterial({color:0x1c1d20,roughness:.92,metalness:0}),
+alloy:new T.MeshStandardMaterial({color:0xd2d7de,metalness:.9,roughness:.28,envMapIntensity:1.2}),
+dark:new T.MeshStandardMaterial({color:0x2a2c31,metalness:.6,roughness:.55}),
+steelrim:new T.MeshStandardMaterial({color:0x3d4148,metalness:.5,roughness:.45})};
+window.__G53MAT=MAT;
+// paint looks muddy without reflections (Low quality); soften metalness there
+setInterval(()=>{const env=!!sc.environment;MAT.paint.metalness=env?.45:.08;MAT.paint.roughness=env?.3:.42;MAT.glass.color.setHex(env?0x06090d:0x1c2733)},1500);
+
+// ---------------- geometry helpers ----------------
+function merge(list){const ps=[],ns=[],us=[];list.forEach(e=>{let g=e[0];g=g.index?g.toNonIndexed():g.clone();if(e[1])g.applyMatrix4(e[1]);if(!g.attributes.normal)g.computeVertexNormals();
+const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;for(let i=0;i<p.count;i++){ps.push(p.getX(i),p.getY(i),p.getZ(i));ns.push(n.getX(i),n.getY(i),n.getZ(i));if(u)us.push(u.getX(i),u.getY(i));else us.push(0,0)}});
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ps,3));g.setAttribute('normal',new T.Float32BufferAttribute(ns,3));g.setAttribute('uv',new T.Float32BufferAttribute(us,2));g.computeBoundingSphere();return g}
+const M4=(x,y,z,rx,ry,rz,sx,sy,sz)=>{const o=new T.Object3D();o.position.set(x||0,y||0,z||0);o.rotation.set(rx||0,ry||0,rz||0);o.scale.set(sx==null?1:sx,sy==null?1:sy,sz==null?1:sz);o.updateMatrix();return o.matrix.clone()};
+// superellipsoid blob (rounded box), optional flat bottom + noisy top (for snow pillows and lamps)
+function sblob(n,seg,noise,seed){seg=Math.min(seg||14,14);const g=new T.SphereGeometry(.5,seg,Math.max(6,seg>>1));const p=g.attributes.position,e=2/n;
+for(let i=0;i<p.count;i++){let x=p.getX(i)*2,y=p.getY(i)*2,z=p.getZ(i)*2;x=pw(x,e);y=pw(y,e);z=pw(z,e);if(noise){if(y>0)y*=1+noise*(Math.sin(x*7.1+seed)*Math.cos(z*5.3+seed*1.7)*.5+Math.sin(x*13+z*11+seed)*.25);else y*=.35}p.setXYZ(i,x*.5,y*.5,z*.5)}g.computeVertexNormals();return g}
+
+// ---------------- car body (lofted superellipse sections) ----------------
+function buildCar(S){
+const L=S.L,W=S.W,HL=L/2,wr=S.wr,ra=wr+.075,ax=[S.wb/2+(S.ax||0),-S.wb/2+(S.ax||0)];
+const yt=mono(S.top),nB=S.n||5;
+const hwF=z=>{const a=Math.abs(z),r=z>0?S.rn:S.rt,er=z>0?(S.erF||.8):(S.erR||.84);const s=cl((a-(HL-r))/r,0,1);return W/2*(er+(1-er)*Math.sqrt(1-s*s))};
+const yb=z=>{let y=S.clr+.12*sst(HL-.4,HL,Math.abs(z));for(const a of ax){const d=Math.abs(z-a);if(d<ra)y=Math.max(y,wr+Math.sqrt(ra*ra-d*d)*.985)}return Math.min(y,yt(z)-.12)};
+const tum=S.tum||.07;
+function sx(z,y){const t=yt(z),b=yb(z),yc=(t+b)/2,hh=(t-b)/2,v=cl((y-yc)/hh,-1,1);const vv=Math.abs(v);return hwF(z)*(1-tum*Math.max(0,v)*Math.max(0,v))*Math.pow(Math.max(0,1-Math.pow(vv,nB)),1/nB)}
+// body loft
+const NZ=58,NR=26,pos=[],idx=[];
+for(let j=0;j<=NZ;j++){const z=-HL+L*j/NZ,t=yt(z),b=yb(z),yc=(t+b)/2,hh=(t-b)/2,hw=hwF(z);
+for(let k=0;k<NR;k++){const th=k/NR*2*PI-PI/2,u=pw(Math.cos(th),2/nB),v=pw(Math.sin(th),2/nB);const y=yc+v*hh,f=1-tum*Math.max(0,v)*Math.max(0,v);pos.push(u*hw*f,y,z)}}
+for(let j=0;j<NZ;j++)for(let k=0;k<NR;k++){const a=j*NR+k,b=j*NR+(k+1)%NR,c=(j+1)*NR+(k+1)%NR,d=(j+1)*NR+k;idx.push(a,b,d,b,c,d)}
+// end caps
+for(const end of[0,1]){const j=end?NZ:0,z=-HL+L*j/NZ,t=yt(z),b=yb(z),ci=pos.length/3;pos.push(0,(t+b)/2,z+(end?.04:-.04));for(let k=0;k<NR;k++){const a=j*NR+k,bb=j*NR+(k+1)%NR;if(end)idx.push(ci,bb,a);else idx.push(ci,a,bb)}}
+const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(pos,3));bg.setIndex(idx);bg.computeVertexNormals();
+// greenhouse
+const C=S.cab,belt=z=>yt(z),zs=C.zs,ze=C.ze,zr1=C.zr1,zr2=C.zr2,roof=C.roof;
+const top=z=>{if(z<=zr1){const s=cl((z-zs)/(zr1-zs),0,1);return lp(belt(zs),roof,1-Math.pow(1-s,C.rp||1.7))}if(z>=zr2){const s=cl((ze-z)/(ze-zr2),0,1);return lp(belt(ze),roof,1-Math.pow(1-s,C.fp||1.5))}const m=(z-zr1)/(zr2-zr1);return roof+.025*Math.sin(m*PI)};
+const nC=C.n||4.2,cT=C.tum||.2,NC=42,NK=18,cp=[],gI=[],pI=[];
+const hwB=z=>sx(z,belt(z)-.05)*.975;
+for(let j=0;j<=NC;j++){const z=zs+(ze-zs)*j/NC,b=belt(z)-.04,t=top(z);for(let k=0;k<=NK;k++){const th=PI*k/NK,u=pw(Math.cos(th),2/nC),vv=Math.pow(Math.sin(th),2/nC);cp.push(u*hwB(z)*(1-cT*vv),b+vv*(t-b),z)}}
+const winTop=C.wt||.86,bps=C.bp||[],bw=C.bw||.045;
+for(let j=0;j<NC;j++)for(let k=0;k<NK;k++){const a=j*(NK+1)+k,b=a+1,c=a+NK+2,d=a+NK+1;const zc=zs+(ze-zs)*(j+.5)/NC,th=PI*(k+.5)/NK,cu=Math.abs(Math.cos(th)),vv=Math.pow(Math.sin(th),2/nC);
+let glass=false;const side=cu>=.62,pil=cu>=.45&&cu<.62;
+if(zc>zr2+.02){if(!side&&!pil)glass=zc>zr2+.06&&zc<ze-.03&&vv>.05;else if(side)glass=vv>.07&&vv<winTop&&zc<ze-(C.ap||.09)}
+else if(zc<zr1-.02){if(!side&&!pil)glass=C.rg!==false&&zc<zr1-.06&&zc>zs+.03&&vv>.06;else if(side)glass=vv>.07&&vv<winTop&&zc>zs+(C.cp||.16)}
+else if(side)glass=vv>.07&&vv<winTop&&!bps.some(q=>Math.abs(zc-q)<bw);
+if(side&&glass&&bps.some(q=>Math.abs(zc-q)<bw))glass=false;
+(glass?gI:pI).push(a,b,d,b,c,d)}
+const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(cp,3));cg.setIndex(pI.concat(gI));cg.computeVertexNormals();cg.setIndex(pI);
+const gg=new T.BufferGeometry();gg.setAttribute('position',cg.attributes.position);gg.setAttribute('normal',cg.attributes.normal);gg.setIndex(gI);
+// part lists
+const P={paint:[[bg],[cg]],glass:[[gg]],black:[],chrome:[],light:[],tail:[],amber:[],grille:[],plate:[],snow:[]};
+const add=(k,g,m)=>P[k].push([g,m]);
+const B=(w,h,d)=>new T.BoxGeometry(w,h,d),Sph=(a,b)=>new T.SphereGeometry(.5,a||16,b||10),Cyl=(r1,r2,h,s)=>new T.CylinderGeometry(r1,r2,h,s||14);
+const fz=HL,yH=S.yH||lp(yb(HL-.15),yt(HL-.15),.62),yT=S.yT||lp(yb(-HL+.12),yt(-HL+.12),.72);
+// headlights / indicators
+for(const s of[-1,1]){const hx=s*(W/2-(S.hlIn||.34));
+if(S.roundLights){add('light',Cyl(.085,.085,.06,18),M4(hx,yH,fz-.0,PI/2,0,0));add('chrome',new T.TorusGeometry(.088,.012,6,20),M4(hx,yH,fz+.03,0,0,0));add('amber',B(.12,.06,.05),M4(s*(W/2-.12),yH-.03,fz-.03))}
+else{add('light',sblob(5,18),M4(hx,yH,fz-.1,.08,s*-.12,0,S.hlW||.36,S.hlH||.11,.26));add('black',sblob(5,14),M4(hx,yH,fz-.115,.08,s*-.12,0,(S.hlW||.36)*1.05,(S.hlH||.11)*1.25,.24));add('amber',B(.08,.035,.06),M4(s*(W/2-.13),yH-.02,fz-.2))}
+// tail lights
+add('tail',sblob(6,14),M4(s*(W/2-(S.tlIn||.27)),yT,-fz+.07,0,0,0,S.tlW||.34,S.tlH||.1,.16));
+// mirrors
+const mz=ze-.28,my=belt(mz)+.09,mx=sx(mz,belt(mz)-.05)+.1;add('paint',sblob(4,14),M4(s*mx,my,mz,0,0,0,.09,.085,.17));add('black',B(.07,.025,.04),M4(s*(mx-.06),my-.03,mz+.02));add('glass',B(.004,.06,.12),M4(s*(mx-.046),my,mz-.01));
+// door handles + seams
+const seams=S.seams||[ze-.06,(bps[0]||((zs+ze)/2)),zs+.12];
+const hy=belt((ze+zs)/2)-.1;(S.handles||[ze-.72,bps.length?bps[0]-.55:zs+.5]).forEach(z=>{add('chrome',B(.022,.026,.13),M4(s*(sx(z,hy)+.006),hy,z))});
+seams.forEach(z=>{const y0=yb(z)+.16,y1=belt(z)-.03;if(y1-y0<.1)return;const ym=(y0+y1)/2;add('black',B(.01,y1-y0,.012),M4(s*(sx(z,ym)+.001),ym,z))});
+// rocker strip
+const rz0=ax[1]+ra+.05,rz1=ax[0]-ra-.05,ry=yb(0)+.07;add('black',B(.03,.07,rz1-rz0),M4(s*(sx((rz0+rz1)/2,ry)+.005),ry,(rz0+rz1)/2));
+// arch flares
+if(S.flare)for(const a of ax){const tg=new T.TorusGeometry(ra+.02,.05,6,20,PI);add('black',tg,M4(s*(sx(a,wr+.4)+.01),wr,a,0,PI/2,0,1,1,.8))}
+}
+// grille, intake, plates, exhaust, bumpers
+add('grille',B(W*(S.grW||.44),S.grH||.17,.06),M4(0,yH-.02,fz-.02));
+add('black',B(W*.62,.1,.06),M4(0,yb(HL-.1)+.1,fz-.03));
+add('black',B(W*.9,.08,.08),M4(0,yb(-HL+.1)+.07,-fz+.02));
+add('plate',B(.5,.12,.012),M4(0,yb(HL-.05)+.24,fz+.035));add('plate',B(.5,.12,.012),M4(0,lp(yb(-HL),yt(-HL),.45),-fz-.035,0,PI,0));
+add('chrome',Cyl(.035,.035,.16,12),M4(W/2-.42,yb(-HL+.1)+.05,-fz-.02,PI/2,0,0));
+if(S.chromeBumpers){add('chrome',B(W+.04,.14,.16),M4(0,yb(HL-.05)+.14,fz+.02));add('chrome',B(W+.02,.14,.16),M4(0,yb(-HL+.05)+.14,-fz-.02))}
+if(S.scoop)add('paint',sblob(5,16),M4(0,yt(ze+.65)+.02,ze+.65,-.05,0,0,.5,.1,.7));
+// windshield wipers
+add('black',B(.55,.012,.02),M4(-.25,belt(ze+.03)+.03,ze+.04,0,.15,0));add('black',B(.55,.012,.02),M4(.3,belt(ze+.03)+.03,ze+.04,0,.15,0));
+// pickup bed: dark opening + rails + snow fill
+if(S.bed){const z0=S.bed[0],z1=S.bed[1],yy=yt((z0+z1)/2),zm=(z0+z1)/2;add('black',B(W-.2,.02,z1-z0-.12),M4(0,yy+.006,zm));add('black',B(.07,.03,z1-z0),M4(-(W/2-.07),yy+.012,zm));add('black',B(.07,.03,z1-z0),M4(W/2-.07,yy+.012,zm));
+add('snow',sblob(6,22,.25,3.1),M4(0,yy+.06,zm,0,0,0,W-.28,.2,z1-z0-.2))}
+// snow: roof, hood, trunk
+const sd=S.snowSeed||1;
+add('snow',sblob(6,24,.35,sd),M4(0,roof+.035,(zr1+zr2)/2,0,0,0,2*hwB((zr1+zr2)/2)*(1-cT)*.94,.15,(zr2-zr1)+.25));
+{const z0=ze+.12,z1=HL-.22;if(z1-z0>.3){const y0=yt(z0),y1=yt(z1),ang=Math.atan2(y0-y1,z1-z0);add('snow',sblob(6,22,.3,sd+2),M4(0,(y0+y1)/2+.02,(z0+z1)/2,ang,0,0,W*.8,.1,(z1-z0)))}}
+if(!S.bed){const z0=-HL+.22,z1=zs-.1;if(z1-z0>.35){const y0=yt(z0),y1=yt(z1),ang=Math.atan2(y0-y1,z1-z0);add('snow',sblob(6,20,.3,sd+4),M4(0,(y0+y1)/2+.02,(z0+z1)/2,ang,0,0,W*.8,.09,(z1-z0)))}}
+// collision boxes: [z centre, half length, top, half width]
+const mx2=(a,b)=>{let m=0;for(let i=0;i<=10;i++)m=Math.max(m,yt(lp(a,b,i/10)));return m};
+const boxes=[];boxes.push([(ze+HL)/2,(HL-ze)/2,mx2(ze,HL)+.08,W/2]);boxes.push([(zs+ze)/2,(ze-zs)/2,roof+.13,hwB((zr1+zr2)/2)*(1-cT)+.05]);boxes.push([(zs-HL)/2,(zs+HL)/2,mx2(-HL,zs)+(S.bed?.18:.08),W/2]);boxes.push([(zs+ze)/2,(ze-zs)/2,mx2(zs,ze)+.02,W/2]);
+const geo={};for(const k in P)if(P[k].length)geo[k]=merge(P[k]);
+return{geo:geo,boxes:boxes,wheels:ax.flatMap(a=>[[1,a],[-1,a]]).map(w=>[w[0]*(W/2-S.ww/2-.015),wr,w[1]]),wr:wr,ww:S.ww,S:S}}
+
+// ---------------- body types ----------------
+const KIT={
+sedan:{name:'Sedan',L:4.78,W:1.84,wb:2.82,wr:.33,ww:.23,clr:.19,rn:.42,rt:.34,top:[[-2.39,.8],[-2.3,.97],[-2.05,1.02],[-1.25,1.0],[0,.97],[.86,.95],[1.6,.86],[2.15,.76],[2.39,.6]],
+ cab:{zs:-1.3,zr1:-.6,zr2:.28,ze:1.02,roof:1.45,bp:[-.12],rp:1.5,fp:1.35},handles:[.36,-.62],seams:[.98,-.12,-1.2]},
+hatch:{name:'Hatchback',L:4.2,W:1.79,wb:2.62,wr:.32,ww:.22,clr:.18,rn:.4,rt:.22,erR:.9,top:[[-2.1,.88],[-2.04,1.0],[-1.9,1.01],[0,.97],[.78,.95],[1.45,.86],[1.92,.75],[2.1,.6]],
+ cab:{zs:-1.98,zr1:-1.66,zr2:.22,ze:.92,roof:1.48,bp:[-.2],rp:.7,fp:1.35,cp:.22},handles:[.28,-.75],seams:[.88,-.2,-1.5],tlIn:.22},
+compact:{name:'City Car',L:3.62,W:1.67,wb:2.38,wr:.29,ww:.19,clr:.16,rn:.38,rt:.2,erR:.9,top:[[-1.81,.86],[-1.76,.98],[-1.64,.99],[0,.96],[.6,.94],[1.25,.84],[1.66,.73],[1.81,.6]],
+ cab:{zs:-1.7,zr1:-1.42,zr2:.18,ze:.78,roof:1.54,bp:[],rp:.7,fp:1.2,cp:.2},handles:[-.15],seams:[.72,-1.1],hlW:.3,tlIn:.2},
+coupe:{name:'Muscle Coupe',L:4.84,W:1.92,wb:2.76,wr:.35,ww:.26,clr:.16,rn:.3,rt:.28,erF:.86,top:[[-2.42,.82],[-2.34,.96],[-2.0,1.0],[-1.55,.98],[0,.95],[.72,.94],[1.4,.93],[2.1,.86],[2.42,.7]],
+ cab:{zs:-1.62,zr1:-.78,zr2:-.06,ze:.72,roof:1.33,bp:[],rp:1.25,fp:1.4,tum:.24,cp:.3},handles:[-.12],seams:[.68,-.95],scoop:1,hlW:.4,hlH:.1,grW:.62,tlW:.5,tlIn:.36},
+wagon:{name:'Estate',L:4.86,W:1.84,wb:2.84,wr:.33,ww:.23,clr:.19,rn:.42,rt:.24,erR:.9,top:[[-2.43,.88],[-2.36,1.0],[-2.2,1.02],[0,.98],[.86,.95],[1.6,.86],[2.18,.76],[2.43,.6]],
+ cab:{zs:-2.28,zr1:-2.05,zr2:.28,ze:1.02,roof:1.5,bp:[-.12,-1.45],rp:.55,fp:1.35,cp:.12},handles:[.36,-.62],seams:[.98,-.12,-1.3]},
+suv:{name:'SUV',L:4.72,W:1.93,wb:2.82,wr:.39,ww:.26,clr:.3,n:6,rn:.4,rt:.25,erR:.9,flare:1,top:[[-2.36,1.02],[-2.3,1.12],[-2.15,1.16],[0,1.15],[1.0,1.13],[1.7,1.08],[2.2,.98],[2.36,.82]],
+ cab:{zs:-2.18,zr1:-1.95,zr2:.38,ze:1.08,roof:1.8,bp:[-.12,-1.3],rp:.6,fp:1.5,n:5,tum:.13,cp:.14},handles:[.4,-.65],seams:[1.02,-.12,-1.25],hlW:.38,grW:.5,grH:.22},
+pickup:{name:'Pickup',L:5.15,W:1.96,wb:3.25,wr:.39,ww:.27,clr:.32,n:6.5,rn:.35,rt:.12,erR:.95,flare:1,ax:.05,bed:[-2.5,-.62],top:[[-2.58,1.18],[-2.5,1.3],[-.62,1.3],[-.5,1.2],[0,1.18],[1.05,1.16],[1.8,1.12],[2.35,1.02],[2.58,.86]],
+ cab:{zs:-.5,zr1:-.36,zr2:.42,ze:1.1,roof:1.88,bp:[],rp:.6,fp:1.5,n:6,tum:.12,cp:.14,ap:.1},handles:[.42],seams:[1.05,-.45],hlW:.4,grW:.56,grH:.26,tlW:.12,tlH:.3,tlIn:.1},
+oldpickup:{name:'Classic Pickup',L:4.92,W:1.86,wb:3.05,wr:.36,ww:.22,clr:.3,n:9,rn:.18,rt:.1,erF:.92,erR:.96,ax:.05,bed:[-2.38,-.62],chromeBumpers:1,roundLights:1,top:[[-2.46,1.1],[-2.4,1.24],[-.62,1.24],[-.5,1.15],[0,1.14],[1.0,1.13],[2.3,1.1],[2.46,1.0]],
+ cab:{zs:-.5,zr1:-.4,zr2:.38,ze:.98,roof:1.8,bp:[],rp:.5,fp:1.25,n:7,tum:.08,cp:.16,ap:.12},handles:[.3],seams:[.95,-.45],hlIn:.3,grW:.5,grH:.24,tlW:.1,tlH:.24,tlIn:.1},
+van:{name:'Van',L:5.05,W:1.96,wb:3.1,wr:.35,ww:.24,clr:.2,n:6,rn:.32,rt:.14,erR:.95,ax:.15,top:[[-2.53,.95],[-2.47,1.06],[-2.3,1.08],[0,1.07],[1.3,1.05],[1.9,1.0],[2.35,.9],[2.53,.72]],
+ cab:{zs:-2.46,zr1:-2.32,zr2:.95,ze:1.6,roof:2.08,bp:[.62,-.4,-1.45],bw:.06,rp:.4,fp:1.4,n:6,tum:.08,cp:.1,wt:.62},handles:[1.05,-.2],seams:[1.55,.62,-.4,-2.35],hlW:.34,grW:.5}};
+const KEYS=Object.keys(KIT);let seed=1;KEYS.forEach(k=>{KIT[k].snowSeed=seed++});
+const BUILT={};KEYS.forEach(k=>{try{BUILT[k]=buildCar(KIT[k])}catch(e){console.error('car kind',k,e)}});
+
+// ---------------- wheels (shared) ----------------
+const WG={};
+{const pr=[[.62,-.4],[.7,-.48],[.86,-.5],[.96,-.44],[1,-.25],[1.01,0],[1,.25],[.96,.44],[.86,.5],[.7,.48],[.62,.4]].map(p=>new T.Vector2(p[0],p[1]));
+const tire=new T.LatheGeometry(pr,18);tire.computeVertexNormals();
+const back=new T.CircleGeometry(.63,24).rotateX(-PI/2).translate(0,.05,0);
+const disc=new T.CylinderGeometry(.46,.46,.05,18).translate(0,.16,0);const cal=new T.BoxGeometry(.16,.1,.28).translate(0,.2,.36);
+WG.tire=merge([[tire]]);WG.dark=merge([[back],[disc],[cal]]);
+const rim=(n,w,style)=>{const L=[];const ring=new T.CylinderGeometry(.63,.6,.07,20,1,true).translate(0,.36,0);L.push([ring]);L.push([new T.TorusGeometry(.615,.02,4,26).rotateX(PI/2).translate(0,.4,0)]);
+const hub=new T.CylinderGeometry(.13,.15,.08,10).translate(0,.37,0);L.push([hub]);
+if(style==='steel'){L.push([new T.CylinderGeometry(.6,.6,.03,20).translate(0,.3,0)]);for(let k=0;k<8;k++){const a=k/8*2*PI;L.push([new T.CylinderGeometry(.05,.05,.04,6).translate(Math.cos(a)*.38,.32,Math.sin(a)*.38)])}}
+else for(let k=0;k<n;k++){const a=k/n*2*PI;const sp=new T.BoxGeometry(.5,.05,w);sp.translate(.37,.36,0);sp.rotateY(a);L.push([sp]);if(style==='split'){const s2=new T.BoxGeometry(.48,.05,w);s2.translate(.37,.36,0);s2.rotateY(a+.22);L.push([s2])}}
+for(let k=0;k<5;k++){const a=k/5*2*PI+.3;L.push([new T.CylinderGeometry(.022,.022,.05,5).translate(Math.cos(a)*.08,.42,Math.sin(a)*.08)])}
+return merge(L)};
+WG.r5=rim(5,.1,'five');WG.r10=rim(5,.055,'split');WG.r7=rim(7,.07,'seven');WG.rs=rim(0,0,'steel');
+const rz=new T.Matrix4().makeRotationZ(-PI/2);for(const k in WG)WG[k].applyMatrix4(rz)}
+const RIMS=[['r5','alloy'],['r10','alloy'],['r7','dark'],['rs','steelrim']];
+
+// ---------------- colours ----------------
+const PAL=[[0xf2f3f4,14],[0x111214,12],[0xa9afb6,12],[0x5d636b,9],[0x1d3c6e,6],[0x8e1219,6],[0xc21f26,4],[0x2b5fa8,4],[0x2d4a35,3],[0xc9b99a,3],[0x6b4a33,2],[0xe07818,1.5],[0xe7c21f,1],[0x4f7d8c,2],[0x6a1f3a,1.5]];
+const PALW=PAL.reduce((a,p)=>a+p[1],0);
+function pickCol(r){let t=r*PALW;for(const p of PAL){if((t-=p[1])<=0)return p[0]}return PAL[0][0]}
+const MAPK={sedan:['sedan','sedan','wagon','coupe'],hatch:['hatch','compact','hatch'],pickup:['pickup','oldpickup'],van:['van'],suv:['suv','suv','wagon']};
+
+// ---------------- instancing ----------------
+const per={};KEYS.forEach(k=>per[k]=[]);const wheelI={tire:[],dark:[]};RIMS.forEach(r=>wheelI[r[0]]=[]);
+const carM=new T.Matrix4(),tmp=new T.Matrix4(),wm=new T.Matrix4(),ry=new T.Matrix4().makeRotationY(PI);
+CQ.forEach((c,i)=>{const h1=hsh(c.x*.37+i,c.z*.53),h2=hsh(c.z*1.7,c.x*2.3+i),h3=hsh(c.x*3.1,c.z*.9);
+const opts=MAPK[c.kind]||['sedan'];let kind=opts[Math.floor(h1*opts.length)%opts.length];if(!BUILT[kind])kind='sedan';const K=BUILT[kind];if(!K)return;
+carM.makeRotationY(c.yaw).setPosition(c.x,0,c.z);per[kind].push({m:carM.clone(),col:new T.Color(pickCol(h2))});
+const rimK=kind==='oldpickup'||kind==='van'&&h3<.6?'rs':RIMS[Math.floor(h3*3)][0];
+K.wheels.forEach(w=>{wm.makeTranslation(w[0],w[1],w[2]);if(w[0]<0)wm.multiply(ry);wm.multiply(tmp.makeScale(K.ww,K.wr,K.wr));const m=carM.clone().multiply(wm);wheelI.tire.push(m);wheelI.dark.push(m);wheelI[rimK].push(m)});
+const q=CARS.find(o=>Math.abs(o.x-c.x)<1e-6&&Math.abs(o.z-c.z)<1e-6);if(q){q.nb=K.boxes;q.kind=kind;q.L=K.S.L;q.W=K.S.W}});
+const grp=new T.Group();grp.name='cars53';world.add(grp);
+function inst(geo,mat,list,colors){if(!list.length||!geo)return null;const m=new T.InstancedMesh(geo,mat,list.length);list.forEach((e,i)=>m.setMatrixAt(i,e.m||e));if(colors){list.forEach((e,i)=>m.setColorAt(i,e.col))}m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;
+m.frustumCulled=false;m.castShadow=mat===MAT.paint||mat===MAT.rubber||mat===MAT.snow;m.receiveShadow=mat!==MAT.glass;grp.add(m);return m}
+KEYS.forEach(k=>{const K=BUILT[k],L=per[k];if(!K||!L.length)return;for(const part in K.geo)inst(K.geo[part],MAT[part],L,part==='paint')});
+inst(WG.tire,MAT.rubber,wheelI.tire);inst(WG.dark,MAT.dark,wheelI.dark);RIMS.forEach(r=>inst(WG[r[0]],MAT[r[1]],wheelI[r[0]]));
+
+// ---------------- snow: shallow plowed pocket around each car ----------------
+const pockets=CARS.filter(q=>q.nb).map(q=>({x:q.x,z:q.z,c:q.c,s:q.s,hl:(q.L||4.6)/2+.35,hw:(q.W||1.9)/2+.35}));
+const pocketCells=[];
+{for(const p of pockets){const R2=Math.max(p.hl,p.hw)+2.6,x0=Math.max(0,Math.floor((p.x-R2+H)/C)),x1=Math.min(N,Math.ceil((p.x+R2+H)/C)),z0=Math.max(0,Math.floor((p.z-R2+H)/C)),z1=Math.min(N,Math.ceil((p.z+R2+H)/C));
+for(let iy=z0;iy<=z1;iy++)for(let ix=x0;ix<=x1;ix++){const i=iy*W+ix;if(FZ[i])continue;const dx=-H+ix*C-p.x,dz=-H+iy*C-p.z,lx=dx*p.c-dz*p.s,lz=dx*p.s+dz*p.c;
+const ox=Math.max(0,Math.abs(lx)-p.hw),oz=Math.max(0,Math.abs(lz)-p.hl),d=Math.hypot(ox,oz);if(d>2.4)continue;const cap=.2+Math.pow(d/2.4,1.5)*2.3;pocketCells.push([i,cap])}}}
+function applyPockets(recount){let ch=false;for(const pc of pocketCells){const i=pc[0],cap=pc[1]*(1+.15*(typeof storm!=='undefined'?storm:0));if(D[i]>cap){D[i]=cap;paint(i);ch=true}}
+if(ch){pa.needsUpdate=true;g.attributes.color.needsUpdate=true;g.computeVertexNormals();try{if(window.__SD)window.__SD.dirty=1}catch(e){}}
+if(recount){let t=0;for(let i=0;i<V;i++)if(!FZ[i])t+=D[i];return t}return null}
+const inPocket=new Uint8Array(V);pocketCells.forEach(p=>inPocket[p[0]]=1);
+// keep the town's total snow the same as before the cars were dug out: spread what the pockets removed over the rest of the open snow
+const _rs53=reset;reset=function(){_rs53.apply(this,arguments);let before=0;for(let i=0;i<V;i++)if(!FZ[i])before+=D[i];applyPockets(false);let pk=0,ot=0;for(let i=0;i<V;i++){if(FZ[i])continue;if(inPocket[i])pk+=D[i];else ot+=D[i]}
+const f=ot>0?(before-pk)/ot:1;if(f>1&&f<1.3){for(let i=0;i<V;i++)if(!FZ[i]&&!inPocket[i]){D[i]*=f;paint(i)}pa.needsUpdate=true;g.attributes.color.needsUpdate=true;g.computeVertexNormals();try{if(window.__SD)window.__SD.dirty=1}catch(e){}}
+let t=0;for(let i=0;i<V;i++)if(!FZ[i])t+=D[i];tot=t;rem=t};
+const _lg53=loadGame;loadGame=function(n){const ok=_lg53.apply(this,arguments);if(ok){applyPockets(false);let r=0;for(let i=0;i<V;i++)if(!FZ[i])r+=D[i];rem=r}return ok};
+try{applyPockets(false)}catch(e){}
+
+// ---------------- collision: car tops measured against the snow the player stands on ----------------
+const CR=.42;function loc(q,x,z){const dx=x-q.x,dz=z-q.z;return[dx*q.c-dz*q.s,dx*q.s+dz*q.c]}
+const near=(x,z,r)=>CARS.filter(q=>q.nb&&Math.abs(q.x-x)<r&&Math.abs(q.z-z)<r);
+window.__fl=function(x,z){let f=0;const base=dAt(x,z);for(const q of near(x,z,4)){const l=loc(q,x,z);for(const b of q.nb){const top=b[2]-base;if(top>f&&jy>=top-.42&&Math.abs(l[0])<b[3]+.12&&Math.abs(l[1]-b[0])<b[1]+.12)f=top}}return f};
+window.__jv=function(x,z){let need=0;const base=dAt(x,z);for(const q of near(x,z,5)){const l=loc(q,x,z);for(const b of q.nb){const top=b[2]-base;if(top<=jy+.2)continue;if(Math.abs(l[0])<b[3]+1.6&&Math.abs(l[1]-b[0])<b[1]+1.6)need=Math.max(need,top+.35-jy)}}return need>0?Math.min(9.5,Math.max(5.4,Math.sqrt(32*need))):5.4};
+function resolve53(){if(typeof P==='undefined')return;for(let pass=0;pass<3;pass++){const base=dAt(P.x,P.z);for(const q of near(P.x,P.z,5)){for(const b of q.nb){const top=b[2]-base;if(jy>=top-.42)continue;const l=loc(q,P.x,P.z),hw=b[3]+CR,hl=b[1]+CR,zz=l[1]-b[0];
+if(Math.abs(l[0])<hw&&Math.abs(zz)<hl){const px=hw-Math.abs(l[0]),pz=hl-Math.abs(zz);let lx=l[0],lz=l[1];if(px<pz)lx=(lx<0?-1:1)*hw;else lz=b[0]+(zz<0?-1:1)*hl;P.x=q.x+lx*q.c+lz*q.s;P.z=q.z-lx*q.s+lz*q.c}}}}}
+const _pl53=play;play=function(dt){_pl53(dt);try{if(!(typeof rid!=='undefined'&&rid)&&!(typeof ex!=='undefined'&&ex>0))resolve53()}catch(e){}};
+
+// ---------------- kit for previews / the reference sheet ----------------
+window.__CARKIT={KIT:KIT,BUILT:BUILT,MAT:MAT,WG:WG,RIMS:RIMS,PAL:PAL,count:CQ.length,per:Object.fromEntries(KEYS.map(k=>[k,per[k].length])),
+make(kind,col,rimK){const K=BUILT[kind];const gp=new T.Group();for(const part in K.geo){const mt=part==='paint'?MAT.paint.clone():MAT[part];if(part==='paint')mt.color.setHex(col);const m=new T.Mesh(K.geo[part],mt);m.castShadow=true;m.receiveShadow=true;gp.add(m)}
+const rk=rimK||'r5',rm=(RIMS.find(r=>r[0]===rk)||RIMS[0])[1];K.wheels.forEach(w=>{const o=new T.Group();o.position.set(w[0],w[1],w[2]);if(w[0]<0)o.rotation.y=PI;o.scale.set(K.ww,K.wr,K.wr);[[WG.tire,MAT.rubber],[WG.dark,MAT.dark],[WG[rk],MAT[rm]]].forEach(e=>{const m=new T.Mesh(e[0],e[1]);m.castShadow=true;o.add(m)});gp.add(o)});return gp}};
+window.__v53ok=1;try{let tri=0;grp.children.forEach(m=>{tri+=(m.geometry.attributes.position.count/3)*m.count});window.__CARKIT.tris=tri}catch(e){}
+}catch(e){console.error('v53 cars',e)}})();
 
 // ---- v48 ending: the snow globe, the workshop and the old man ----
 try{(function(){
