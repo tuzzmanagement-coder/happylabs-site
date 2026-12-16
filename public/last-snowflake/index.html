@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" class="pre"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Last Snowflake</title>
+<title>Every Last Snowflake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&display=swap">
 <style>
 :root{--bg:#dfeaf6;--fg:#12263a;--pn:rgba(255,255,255,.95);--mu:#5b7087;--ln:#c4d4e6;--ac:#d9622b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1824;--fg:#e8f1fa;--pn:rgba(16,28,42,.96);--mu:#9db3c9;--ln:#2b4259}}
@@ -33,7 +34,7 @@ button:disabled{opacity:.4;cursor:default}
 <div id="hint">Look down and hold left-click to shovel · E: upgrades</div>
 </div>
 <div id="menu"><div class="card">
-<h1>Last Snowflake</h1>
+<h1>Every Last Snowflake</h1>
 <p id="story" class="mu"></p>
 <div id="ups"></div>
 <button id="go">Play</button>
@@ -1608,19 +1609,36 @@ function applyOpt(){try{if(ax&&ac){ax.mu.gain.value=(pm?0:.5)*OPT.m;ax.sf.gain.v
 setInterval(applyOpt,500);
 function ensureAudio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();try{AX()}catch(e){}applyOpt()}
 const flakeSvg=(()=>{let s='<svg viewBox="-60 -60 120 120"><circle r="55" fill="#12161f" stroke="#ff7a0f" stroke-width="4"/><g stroke="#e9f6ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none">';for(let k=0;k<6;k++)s+='<g transform="rotate('+k*60+')"><line x1="0" y1="0" x2="0" y2="-40"/><polyline points="-10,-30 0,-22 10,-30"/><polyline points="-13,-40 0,-31 13,-40"/></g>';return s+'</g><circle r="5.5" fill="#ff7a0f"/></svg>'})();
-document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`#ts{position:fixed;inset:0;z-index:60;display:flex;align-items:center;font-family:'IBM Plex Sans',system-ui,sans-serif;color:#e9eef7;transition:opacity .5s;user-select:none;-webkit-user-select:none}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`#ts{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'IBM Plex Sans',system-ui,sans-serif;color:#e9eef7;transition:opacity .5s;user-select:none;-webkit-user-select:none}
 #ts.gone{opacity:0;pointer-events:none}
-#ts:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,11,16,.84) 0,rgba(8,11,16,.55) 34%,rgba(8,11,16,0) 64%),linear-gradient(0deg,rgba(8,11,16,.6),transparent 26%)}
+#ts:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 62% at 50% 46%,rgba(8,11,16,.34) 0,rgba(8,11,16,.62) 62%,rgba(8,11,16,.88) 100%),linear-gradient(0deg,rgba(8,11,16,.72),transparent 48%),linear-gradient(180deg,rgba(8,11,16,.55),transparent 30%)}
 .tbar{position:absolute;left:0;right:0;height:7vh;background:#05070b;z-index:1}.tbar.t1{top:0}.tbar.t2{bottom:0}
 #tfade{position:absolute;inset:0;background:#05070b;opacity:0;transition:opacity .5s;z-index:1;pointer-events:none}
-#tmain{position:relative;z-index:2;padding:0 clamp(20px,6vw,90px);display:flex;flex-direction:column;gap:30px}
-#tlogo{display:flex;align-items:center;gap:18px}#tlogo svg{width:clamp(70px,9vw,108px);height:clamp(70px,9vw,108px);flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5))}
-#tlogo .l1{font:800 clamp(14px,2vw,24px) Rockwell,'Roboto Slab',Georgia,serif;letter-spacing:.5em;color:#ff9b3d;margin-bottom:2px}
-#tlogo .l2{font:900 clamp(38px,6.6vw,86px)/.95 Rockwell,'Roboto Slab',Georgia,serif;letter-spacing:1px;background:linear-gradient(#fff 25%,#a9d6ff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 0 #0b1a33) drop-shadow(0 0 22px rgba(120,190,255,.45))}
-#tlogo .l3{margin-top:10px;font:700 12px 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.32em;color:#9fb0c6;border-top:3px solid #ff7a0f;padding-top:8px;display:inline-block}
-#tbtns{display:flex;flex-direction:column;gap:12px;width:min(310px,80vw)}
+#tmain{position:relative;z-index:2;padding:0 clamp(20px,6vw,90px);display:flex;flex-direction:column;align-items:center;gap:clamp(26px,5.5vh,54px)}
+#tlogo{display:flex;flex-direction:column;align-items:center;animation:tlIn 1.4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tlIn{from{opacity:0;transform:translateY(14px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+#tlogo .ll1{display:flex;align-items:center;gap:clamp(12px,2vw,24px);font:700 clamp(15px,2.3vw,30px)/1 'Barlow Condensed','Oswald','Arial Narrow',Impact,sans-serif;letter-spacing:.62em;margin-right:-.62em;color:#ff8a24;text-shadow:0 0 18px rgba(255,122,15,.5),0 2px 0 rgba(0,0,0,.6)}
+#tlogo .ll1 i{display:block;width:clamp(30px,8vw,120px);height:2px;background:linear-gradient(90deg,transparent,#ff7a0f)}#tlogo .ll1 i:last-child{transform:scaleX(-1)}
+#tlogo .ll2{position:relative;margin-top:clamp(2px,.8vh,10px);font:900 clamp(52px,12.6vw,188px)/.86 'Barlow Condensed','Oswald','Arial Narrow',Impact,sans-serif;letter-spacing:.035em;text-transform:uppercase;white-space:nowrap;background:linear-gradient(180deg,#fff 0,#f2faff 30%,#bfe2ff 49.5%,#3d6a99 50.5%,#a7d4f7 76%,#e9f6ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #08101d) drop-shadow(0 0 1px #08101d) drop-shadow(0 10px 22px rgba(0,0,0,.55)) drop-shadow(0 0 34px rgba(120,190,255,.32))}
+#tlogo .ll2:after{content:attr(data-t);position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) 160% 0/260% 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:tlShine 8s ease-in-out 2s infinite;pointer-events:none}
+@keyframes tlShine{0%{background-position:160% 0}22%,100%{background-position:-60% 0}}
+#tlogo .ll3{display:flex;align-items:center;gap:clamp(10px,1.6vw,18px);margin-top:clamp(8px,1.6vh,18px);font:600 clamp(11px,1.15vw,15px)/1 'Barlow Condensed','Oswald','Arial Narrow',sans-serif;letter-spacing:.5em;margin-right:-.5em;color:#9fb4cc;text-transform:uppercase}
+#tlogo .ll3 i{display:block;width:clamp(36px,9vw,140px);height:1px;background:linear-gradient(90deg,transparent,rgba(190,215,240,.7))}#tlogo .ll3 i:last-child{transform:scaleX(-1)}
+#tlogo .ll3 svg{width:clamp(16px,1.8vw,24px);height:clamp(16px,1.8vw,24px);filter:drop-shadow(0 0 6px rgba(150,210,255,.7))}
+#tbtns{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:min(340px,82vw)}
 .mb{font:800 18px Rockwell,'Roboto Slab',Georgia,serif;letter-spacing:1.2px;text-transform:uppercase;color:#e9eef7;background:#1b2433;border:2px solid #2a3547;border-radius:12px;padding:14px 16px;cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),0 6px 16px rgba(0,0,0,.35);transition:transform .12s,background .12s,border-color .12s;min-width:0;width:100%}
 .mb:hover:not(:disabled){transform:translateX(8px);background:#26334a;border-color:#ff7a0f}.mb.pri{background:#ff7a0f;border-color:#ffb066;color:#fff}.mb.pri:hover:not(:disabled){background:#ff8d2e}.mb:disabled{opacity:.4;cursor:default}
+#tbtns .mb{position:relative;font:700 clamp(17px,1.5vw,21px)/1 'Barlow Condensed','Oswald','Arial Narrow',Impact,sans-serif;letter-spacing:.3em;text-indent:.3em;text-align:center;color:#d5e0ee;background:rgba(12,17,26,.58);border:1px solid rgba(220,232,246,.2);border-radius:3px;padding:16px 18px;box-shadow:0 8px 22px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .18s,border-color .18s,color .18s,letter-spacing .25s;animation:tbIn .7s cubic-bezier(.2,.8,.2,1) both}
+#tbtns .mb:nth-child(1){animation-delay:.55s}#tbtns .mb:nth-child(2){animation-delay:.65s}#tbtns .mb:nth-child(3){animation-delay:.75s}#tbtns .mb:nth-child(4){animation-delay:.85s}
+@keyframes tbIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#tbtns .mb:before,#tbtns .mb:after{content:'';position:absolute;top:50%;width:0;height:2px;background:#ff7a0f;box-shadow:0 0 10px #ff7a0f;transition:width .22s}#tbtns .mb:before{left:10px}#tbtns .mb:after{right:10px}
+#tbtns .mb:hover:not(:disabled),#tbtns .mb:focus-visible{transform:none;background:rgba(255,122,15,.14);border-color:rgba(255,138,36,.85);color:#fff;letter-spacing:.34em;outline:none}
+#tbtns .mb:hover:not(:disabled):before,#tbtns .mb:hover:not(:disabled):after,#tbtns .mb:focus-visible:before,#tbtns .mb:focus-visible:after{width:14px}
+#tbtns .mb:active:not(:disabled){background:rgba(255,122,15,.26)}
+#tbtns .mb.pri{background:linear-gradient(180deg,#ff8d2e,#ee6a05);border-color:#ffb878;color:#fff;text-shadow:0 1px 0 rgba(120,40,0,.55);box-shadow:0 8px 26px rgba(255,122,15,.32),inset 0 1px 0 rgba(255,255,255,.3)}
+#tbtns .mb.pri:before,#tbtns .mb.pri:after{background:#fff;box-shadow:0 0 10px #fff}#tbtns .mb.pri:hover:not(:disabled){background:linear-gradient(180deg,#ff9d4a,#f77510);border-color:#ffd0a0}
+#tbtns .mb:disabled{opacity:.38}
+@media(prefers-reduced-motion:reduce){#tlogo,#tbtns .mb,#tlogo .ll2:after{animation:none}}
 #tpanel{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;background:rgba(6,9,14,.6)}
 .tcard{background:#12161f;border:2px solid #243044;border-radius:16px;padding:20px;width:min(500px,94%);max-height:88%;overflow:auto;box-shadow:0 14px 40px #000a}
 .tcard h2{font:800 26px Rockwell,'Roboto Slab',Georgia,serif;margin:0 0 4px}.tcard .mu3{font-size:13px;color:#9fb0c6;margin-bottom:12px}
@@ -1629,12 +1647,13 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 .sr2 button,.tcard .bk{background:#3b4a5e;color:#fff;font-weight:800;border:0;border-radius:10px;padding:9px 14px;min-width:0;cursor:pointer}.sr2 button:hover,.tcard .bk:hover{background:#ff7a0f}.sr2 button.go{background:#ff7a0f}.sr2 button.dl{padding:9px 11px;margin-left:6px}
 .tcard .bk{width:100%;margin-top:14px;padding:11px}
 .op{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid #243044}.op input[type=range]{width:55%;accent-color:#ff7a0f}.op button{background:#3b4a5e;color:#fff;font-weight:800;border:0;border-radius:10px;padding:8px 14px;min-width:84px;cursor:pointer}.op button.on{background:#ff7a0f}
-#tfoot{position:absolute;z-index:2;left:clamp(20px,6vw,90px);bottom:calc(7vh + 12px);font-size:11px;color:#8ea0b6;letter-spacing:.08em}
+#tfoot{position:absolute;z-index:2;left:0;right:0;text-align:center;bottom:calc(7vh + 12px);font:600 12px 'Barlow Condensed','Oswald','Arial Narrow',sans-serif;color:#8ea0b6;letter-spacing:.4em;text-transform:uppercase}
 #tq{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#05070b;color:#e9eef7;text-align:center;padding:20px}#tq .w{font:800 30px Rockwell,'Roboto Slab',Georgia,serif}#tq .mb{width:auto;padding:12px 26px}
 .pb2{flex:1;background:#3b4a5e;color:#fff;font-weight:800;border:0;border-radius:12px;padding:10px;min-width:0;cursor:pointer}.pb2:hover{background:#ff7a0f}
-@media(max-width:720px){#ts{justify-content:center;text-align:center}#tmain{align-items:center;gap:20px;padding:0 16px}#tlogo{flex-direction:column;gap:6px}#tfoot{display:none}.mb{padding:11px 14px;font-size:16px}}`}));
+@media(max-width:520px){#tlogo .ll3 i{display:none}#tlogo .ll3{letter-spacing:.3em;margin-right:-.3em}#tlogo .ll3 span{white-space:nowrap}}
+@media(max-width:720px){#tmain{padding:0 16px}#tfoot{display:none}#tbtns .mb{padding:13px 14px}}`}));
 document.body.insertAdjacentHTML('beforeend',`<div id='ts'><div class='tbar t1'></div><div class='tbar t2'></div><div id='tfade'></div>
-<div id='tmain'><div id='tlogo'>${flakeSvg}<div><div class='l1'>THE</div><div class='l1' style='display:none'></div><div class='l2'>LAST<br>SNOWFLAKE</div><div class='l3'>A HOLLOWBROOK STORY</div></div></div>
+<div id='tmain'><div id='tlogo'><div class='ll1'><i></i><span>EVERY LAST</span><i></i></div><div class='ll2' data-t='SNOWFLAKE'>SNOWFLAKE</div><div class='ll3'><i></i><svg viewBox="-12 -12 24 24" fill="none" stroke="#cfe8ff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g><g transform="rotate(60)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g><g transform="rotate(120)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g><g transform="rotate(180)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g><g transform="rotate(240)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g><g transform="rotate(300)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g></svg><span>A Hollowbrook story</span><svg viewBox="-12 -12 24 24" fill="none" stroke="#cfe8ff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g><g transform="rotate(60)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g><g transform="rotate(120)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g><g transform="rotate(180)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g><g transform="rotate(240)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g><g transform="rotate(300)"><line x1="0" y1="0" x2="0" y2="-10"/><polyline points="-2.6,-7 0,-4.6 2.6,-7"/></g></svg><i></i></div></div>
 <div id='tbtns'><button class='mb pri' id='tNew'>Start New Game</button><button class='mb' id='tCont'>Continue Game</button><button class='mb' id='tOpt'>Options</button><button class='mb' id='tQuit'>Quit</button></div></div>
 <div id='tfoot'>Clear every last snowflake.</div><div id='tpanel'></div></div>
 <div id='tq'><div class='w'>Thanks for playing</div><div style='color:#9fb0c6'>Hollowbrook will keep the snow warm for you.</div><button class='mb pri' id='tqb'>Back to main menu</button></div>`);
@@ -3118,13 +3137,12 @@ body:not(.tch) #hb .tile{width:50px!important;height:50px!important;border-radiu
 body:not(.tch) #gw{left:12px!important;top:calc(12px + env(safe-area-inset-top,0px))!important}body:not(.tch) #gb{width:230px!important}#pr{top:calc(50% - 78px)!important;bottom:auto!important}body.tch #pr{top:calc(50% - 64px)!important}#nu .n2{display:none!important}#hint{display:none!important}body.tch #hud #nu#nu{top:calc(80px + env(safe-area-inset-top,0px))!important}#st .mu2{display:none!important}#pcb{position:absolute;right:12px;top:calc(12px + 52px + env(safe-area-inset-top,0px));background:rgba(14,24,48,.92);border:2px solid #0b1530;border-radius:10px;padding:3px 10px;color:#9fb0c8;font:700 11px 'IBM Plex Sans',system-ui,sans-serif;pointer-events:none}body.tch #pcb{right:calc(8px + env(safe-area-inset-right,0px));top:calc(8px + 40px + env(safe-area-inset-top,0px))}#sm{display:none!important}`}));try{document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
 /* ---- iPhone / short landscape screens ---- */
 @media(max-height:520px){
-#ts{justify-content:center!important;text-align:left!important}
+#ts{justify-content:center!important}
 #tmain{flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:clamp(24px,6vw,56px)!important;padding:0 max(20px,env(safe-area-inset-left)) 0 max(20px,env(safe-area-inset-right))!important;width:100%;box-sizing:border-box}
-#tlogo{flex-direction:row!important;gap:12px!important;flex:0 1 auto}#tlogo svg{width:58px!important;height:58px!important}
-#tlogo .l1{display:none!important}#tlogo .l2{font-size:clamp(28px,6.4vw,50px)!important}#tlogo .l3{font-size:9px!important;margin-top:6px!important;padding-top:5px!important;border-top-width:2px!important;letter-spacing:.24em!important}
-#tbtns{width:min(250px,38vw)!important;gap:7px!important;flex:none}.mb{padding:9px 12px!important;font-size:15px!important;border-radius:12px!important}
+#tlogo{flex:0 1 auto}#tlogo .ll1{font-size:12px!important}#tlogo .ll2{font-size:clamp(40px,10vw,76px)!important}#tlogo .ll3{font-size:9px!important;margin-top:6px!important}#tlogo .ll3 svg{display:none}
+#tbtns{width:min(250px,38vw)!important;gap:7px!important;flex:none}#tbtns .mb{padding:10px 12px!important;font-size:15px!important}
 #tfoot{display:none!important}}
-@media(max-height:520px) and (max-width:720px){#tlogo{flex-direction:column!important;align-items:flex-start!important;gap:6px!important}#tlogo svg{width:44px!important;height:44px!important}}
+
 body.tch #hud #st{top:calc(6px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;width:168px!important;padding:6px 10px 7px!important;transform:none!important;border-radius:11px!important}
 body.tch #hud #st .hh{margin:0 0 4px!important;font-size:9px!important}body.tch #st .cl{font-size:12px!important}body.tch #st .b2{height:6px!important;margin:3px 0!important}body.tch #st .mu2{display:none!important}
 body.tch #gw{left:calc(8px + env(safe-area-inset-left,0px))!important;gap:4px!important}body.tch #gb{width:168px!important;padding:5px 9px!important;font-size:11px!important}body.tch #gbtn{padding:2px 8px!important;font-size:12px!important}
