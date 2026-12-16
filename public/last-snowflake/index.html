@@ -1646,7 +1646,7 @@ let slotCur=0;
 function packD(){let mx=0;for(let i=0;i<V;i++)if(D[i]>mx)mx=D[i];const sc=mx/255||1,u=new Uint8Array(V);for(let i=0;i<V;i++)u[i]=Math.round(D[i]/sc);let s='';for(let i=0;i<V;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return{sc:sc,d:btoa(s)}}
 function saveGame(manual){if(!slotCur)return false;try{const p=packD();localStorage.setItem(SKY2(slotCur),JSON.stringify({v:1,t:Date.now(),storm:storm,coins:coins,carry:carry,cur:cur,own:own.slice(),LV:Object.assign({},LV),P:{x:P.x,z:P.z,yaw:P.yaw,pit:P.pit},held:held.map(h=>h.i),pc:pc(),sc:p.sc,d:p.d}));if(manual)toast('Game saved');return true}catch(e){if(manual)toast('Could not save (storage unavailable)');return false}}
 function clearHelpers(){HP.forEach(q=>world.remove(q.m));HP.length=0}
-function newGame(n){slotCur=n;Object.keys(LV).forEach(k=>LV[k]=0);own.fill(0);own[0]=1;storm=0;coins=0;carry=0;clearHelpers();held.length=0;reset();msI=0;endF=0;sh=0;P.x=0;P.z=6;P.yaw=0;P.pit=-.4;equip(0);saveGame()}
+function newGame(n){try{localStorage.removeItem('ls-tips-'+n)}catch(e){}slotCur=n;Object.keys(LV).forEach(k=>LV[k]=0);own.fill(0);own[0]=1;storm=0;coins=0;carry=0;clearHelpers();held.length=0;reset();msI=0;endF=0;sh=0;P.x=0;P.z=6;P.yaw=0;P.pit=-.4;equip(0);saveGame()}
 function loadGame(n){const o=rdSave(n);if(!o)return false;slotCur=n;Object.keys(LV).forEach(k=>LV[k]=0);Object.assign(LV,o.LV||{});own.fill(0);(o.own||[1]).forEach((v,i)=>own[i]=v);own[0]=1;storm=o.storm||0;coins=o.coins||0;carry=o.carry||0;clearHelpers();held.length=0;reset();
 try{const b=atob(o.d);let r=0;for(let i=0;i<V;i++){D[i]=b.charCodeAt(i)*o.sc;paint(i);if(!FZ[i])r+=D[i]}rem=r;pa.needsUpdate=true;g.attributes.color.needsUpdate=true;g.computeVertexNormals()}catch(e){console.error('load',e)}
 (o.held||[]).forEach(i=>held.push({i:i}));vbUpd();for(let k=0;k<(LV.h||0);k++)addHelper();
@@ -3231,7 +3231,7 @@ openOpts=function(h){oo(h);h=h||tp;try{var bk=h.querySelector('button.bk');var r
   else if(b.dataset.ctl==='reset'){B={};save();rebuild();listen=null;showKeys(h)}
   else if(b.dataset.kb){var a=ACT.filter(function(x){return x[0]===b.dataset.kb})[0];listen=listen===a?null:a;showKeys(h)}},true)}};
 load();rebuild();
-window.__keys={bind:function(id,c){B[id]=c;rebuild()},state:function(){return{B:B,rev:rev,blk:blk}}};
+window.__keys={name:function(id){var a=ACT.filter(function(x){return x[0]===id})[0];return a?nm(cur(a)):'?'},bind:function(id,c){B[id]=c;rebuild()},state:function(){return{B:B,rev:rev,blk:blk}}};
 })()}catch(e){console.error('keys',e)}
 
 // ---- v46 rigged characters (shared skeleton driver) ----
@@ -3523,6 +3523,47 @@ whenC(function(){showBtn();
   C.init().then(function(){if(!go()){jStatus('Sign in to join your friend’s game.',1);C.openAuth();var un=0;C.onChange(function(u){if(u&&!un){un=1;try{C.closeModal()}catch(e){}go()}})}})}});
 window.__coop={state:function(){return{role:co.role,peer:co.peer,joined:co.joined,room:co.room}},panel:panel,inst:function(){return{loc:loc,av:av&&av.userData.m,avT:avT}}};
 })()}catch(e){console.error('coop',e)}
+// ---- v49 first-time tips ----
+try{(function(){
+var css=document.createElement('style');css.textContent="#tips{position:fixed;left:14px;top:calc(120px + env(safe-area-inset-top,0px));z-index:34;display:flex;flex-direction:column;gap:8px;pointer-events:none;font-family:'IBM Plex Sans',system-ui,sans-serif}"
++".tip{max-width:300px;background:rgba(34,36,42,.95);border:1px solid #3a3e48;border-left:4px solid #ff7a0f;border-radius:12px;padding:10px 14px 11px;color:#e9eef7;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;transform:translateX(-14px);transition:opacity .45s,transform .45s}"
++".tip.on{opacity:1;transform:none}.tip b{display:block;font:800 11px/1 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.14em;color:#ff9a3d;margin-bottom:5px}"
++".tip kbd{display:inline-block;min-width:22px;text-align:center;background:#ff7a0f;color:#1a1208;font:800 12px 'IBM Plex Sans',system-ui,sans-serif;border-radius:6px;padding:2px 7px;margin:0 1px}"
++"body.cutscene #tips,body.tch #tips{top:auto;bottom:150px}";
+document.head.appendChild(css);
+var box=document.createElement('div');box.id='tips';document.body.appendChild(box);
+var KN=function(id){try{return window.__keys.name(id)}catch(e){return'?'}};
+var k=function(t){return'<kbd>'+t+'</kbd>'};
+var TIPS=[
+ {id:'move',h:'MOVING',w:function(){return TOUCH?'Left thumb to walk, right thumb to look around.':k(KN('f'))+k(KN('l'))+k(KN('b'))+k(KN('r'))+' to move &middot; <kbd>Mouse</kbd> to look'},go:function(s){return s.t>1.2}},
+ {id:'dig',h:'SHOVELLING',w:function(){return TOUCH?'Look down at the snow and hold <kbd>SCOOP</kbd> to dig.':'Look down at the snow and hold <kbd>Left click</kbd> to shovel.'},go:function(s){return s.t>7}},
+ {id:'run',h:'GETTING AROUND',w:function(){return TOUCH?'Tap <kbd>RUN</kbd> to sprint.':'Hold '+k(KN('sp'))+' to sprint &middot; '+k(KN('j'))+' to jump'},go:function(s){return s.t>18}},
+ {id:'fur',h:'BURN IT',w:function(){return TOUCH?'Stand by the furnace and hold <kbd>USE</kbd> to burn your snow for coins.':'Stand by the furnace and hold '+k(KN('e'))+' to burn your snow for coins.'},go:function(s){var c=cap();return carry>=c*.6||(carry>0&&Math.hypot(P.x-FU.x,P.z-FU.z)<8)}},
+ {id:'shop',h:'UPGRADES',w:function(){return TOUCH?'Tap <kbd>USE</kbd> at the market stall to buy upgrades.':'Press '+k(KN('e'))+' at the market stall to buy upgrades.'},go:function(s){return coins>=30||(S2&&Math.hypot(P.x-S2.x,P.z-S2.z)<7)}},
+ {id:'tools',h:'NEW TOOL',w:function(){return TOUCH?'Tap the hotbar to switch tools.':'Press <kbd>1</kbd>&ndash;<kbd>6</kbd> or scroll to switch tools.'},go:function(s){return own.filter(Boolean).length>1}},
+ {id:'misc',h:'GOOD TO KNOW',w:function(){return TOUCH?'Open the pause menu to save and see options.':k(KN('g'))+' goals &middot; '+k(KN('v'))+' camera view &middot; <kbd>Esc</kbd> pause'},go:function(s){return s.t>150}}
+];
+var seen={},S={t:0,q:[],live:[],last:0,slot:-1};
+function key(){return'ls-tips-'+slotCur}
+function ld(){try{return JSON.parse(localStorage.getItem(key())||'null')}catch(e){return null}}
+function sv(){try{localStorage.setItem(key(),JSON.stringify(seen))}catch(e){}}
+function sync(){ // per save slot
+ if(!slotCur){S.slot=-1;return false}
+ if(S.slot!==slotCur){S.slot=slotCur;S.t=0;S.q=[];var o=ld();
+  if(o)seen=o;else{seen={};var old=false;try{old=pc()>8||coins>150||Object.keys(LV).some(function(x){return LV[x]>0})}catch(e){}
+   if(old){TIPS.forEach(function(t){seen[t.id]=1})}sv()}}
+ return true}
+function show(t){seen[t.id]=1;sv();var d=document.createElement('div');d.className='tip';d.innerHTML='<b>'+t.h+'</b>'+t.w();box.appendChild(d);
+ requestAnimationFrame(function(){requestAnimationFrame(function(){d.classList.add('on')})});
+ var e={d:d,life:6.2};S.live.push(e)}
+var lastT=performance.now();
+setInterval(function(){var n=performance.now(),dt=Math.min(.5,(n-lastT)/1e3);lastT=n;
+ if(mode!=='play'||!sync())return;S.t+=dt;
+ S.live=S.live.filter(function(e){e.life-=dt;if(e.life<=0){e.d.classList.remove('on');setTimeout(function(){e.d.remove()},500);return false}return true});
+ if(S.live.length<2&&n-S.last>1400){for(var i=0;i<TIPS.length;i++){var t=TIPS[i];if(seen[t.id])continue;var ok=false;try{ok=t.go(S)}catch(e){}
+  if(ok){show(t);S.last=n;break}}}},250);
+window.__tips={reset:function(){seen={};sv();S.t=0},seen:function(){return seen}};
+})()}catch(e){console.error('v49 tips',e)}
 // ---- v48 ending: the snow globe, the workshop and the old man ----
 try{(function(){
 const T=THREE,V3=T.Vector3,Q4=T.Quaternion;
