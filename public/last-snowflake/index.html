@@ -1439,9 +1439,7 @@ for(let n=0;n<6000&&op.length<(TOUCH?50:90);n++){const x=(rnd()*2-1)*140,z=(rnd(
 {const n=90,rk=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),mRk,n),rc=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),M.snow,n),o=new THREE.Object3D();let c=0;
 while(c<n){const x=(rnd()*2-1)*(H-3),z=(rnd()*2-1)*(H-3);if(inZ2(x,z,1.5))continue;const s=.5+rnd()*1.3;o.position.set(x,s*.3,z);o.rotation.set(rnd(),rnd()*6,rnd()*.5);o.scale.set(s*1.3,s*.8,s);o.updateMatrix();rk.setMatrixAt(c,o.matrix);o.position.y=s*.62;o.scale.set(s*1.05,s*.3,s*.8);o.updateMatrix();rc.setMatrixAt(c,o.matrix);if(s>1.1)OB.push([x,z,s*.9]);c++}
 rk.castShadow=true;rk.frustumCulled=rc.frustumCulled=false;world.add(rk,rc)}
-{const pts=[];LN2.forEach(c=>{for(let a=-84;a<=84;a+=14){if(LN2.some(l=>l!==c&&Math.abs(a-l)<6))continue;for(const sd of[-4.2,4.2]){pts.push([a,c+sd],[c+sd,a])}}});
-const pm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.09,3.4,6),MT(null,0x2a2c30),pts.length),hm=new THREE.InstancedMesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xffd9a0}),pts.length),o=new THREE.Object3D();
-pts.forEach((p,k)=>{o.position.set(p[0],1.7,p[1]);o.updateMatrix();pm.setMatrixAt(k,o.matrix);o.position.y=3.5;o.updateMatrix();hm.setMatrixAt(k,o.matrix)});pm.frustumCulled=hm.frustumCulled=false;world.add(pm,hm)}
+
 {const pts=[];for(let iy=0;iy<W;iy++)for(let ix=0;ix<W;ix++){const i=iy*W+ix;if(FZ[i]!==0)continue;const x=-H+ix*C,z=-H+iy*C,e=C*.3;
 if(ix<N&&FZ[i+1]===1)pts.push([x+e,z,0]);if(ix>0&&FZ[i-1]===1)pts.push([x-e,z,0]);if(iy<N&&FZ[i+W]===1)pts.push([x,z+e,1]);if(iy>0&&FZ[i-W]===1)pts.push([x,z-e,1])}
 const cm=new THREE.InstancedMesh(new THREE.BoxGeometry(.26,1.3,C*1.02),MT(TX.stone,0x8a8e94),pts.length),tm=new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.05,C*1.04),new THREE.MeshBasicMaterial({color:0xff7a0f}),pts.length),o=new THREE.Object3D();
@@ -3608,13 +3606,19 @@ var LN2=[-72,-36,0,36,72],spots=[],houses=window.__ALL||[],trees=window.__ip||[]
 var bad=function(x,z){
  if(Math.abs(x)>82||Math.abs(z)>82)return true;
  if(Math.abs(x-18)<24&&Math.abs(z+14.5)<19)return true;
- if(Math.hypot(x-FU.x,z-FU.z)<6||Math.hypot(x-S2.x,z-S2.z)<7||Math.hypot(x-15,z+10)<6.5)return true;
- for(var i=0;i<houses.length;i++){var h=houses[i];if(Math.hypot(h.x-x,h.z-z)<Math.hypot(h.w,h.d)/2+1.6)return true}
- for(var j=0;j<trees.length;j++){var t=trees[j];if(t[2]>0&&Math.hypot(t[0]-x,t[1]-z)<2)return true}
- for(var q=0;q<OB.length;q++){var o=OB[q];if(Math.hypot(o[0]-x,o[1]-z)<o[2]+1.4)return true}
+ if(Math.hypot(x-FU.x,z-FU.z)<6.5||Math.hypot(x-S2.x,z-S2.z)<8||Math.hypot(x-15,z+10)<7)return true;
+ // never on a house, its yard or the footpath leading to its door
+ for(var i=0;i<houses.length;i++){var h=houses[i],c=Math.cos(h.ry),sn=Math.sin(h.ry),dx=x-h.x,dz=z-h.z,lx=dx*c-dz*sn,lz=dx*sn+dz*c;
+  if(Math.abs(lx)<h.w/2+1.8&&Math.abs(lz)<h.d/2+1.8)return true;
+  if(Math.abs(lx)<2.9&&Math.abs(lz)<h.d/2+5.6)return true}
+ // keep clear of anything built (FZ 2) around the post
+ for(var k=0;k<8;k++){var ax=x+Math.cos(k*.785)*1.3,az=z+Math.sin(k*.785)*1.3;if(FZ[idx(ax,az)]===2)return true}
+ if(FZ[idx(x,z)]!==0)return true;
+ for(var j=0;j<trees.length;j++){var t=trees[j];if(t[2]>0&&Math.hypot(t[0]-x,t[1]-z)<2.2)return true}
+ for(var q=0;q<OB.length;q++){var o=OB[q];if(Math.hypot(o[0]-x,o[1]-z)<o[2]+1.5)return true}
  return false};
-var near=function(a){return LN2.some(function(l){return Math.abs(a-l)<7})};
-for(var dir=0;dir<2;dir++)LN2.forEach(function(c,li){var n=0;for(var a=-76;a<=76;a+=15){n++;if(near(a))continue;var sd=((n+li+dir)%2)?1:-1,x=dir?c+sd*4.6:a,z=dir?a:c+sd*4.6;if(bad(x,z))continue;spots.push([x,z])}});
+var near=function(a){return LN2.some(function(l){return Math.abs(a-l)<4.7})};
+for(var dir=0;dir<2;dir++)LN2.forEach(function(c,li){var n=0;for(var a=-78;a<=78;a+=10){n++;if(near(a))continue;var sd=((n+li+dir)%2)?1:-1,x=dir?c+sd*4.5:a,z=dir?a:c+sd*4.5;if(bad(x,z))continue;spots.push([x,z])}});
 var N=spots.length;if(!N)return;
 var mk=function(g,m,list){var im=new T.InstancedMesh(g,m,list.length),d=new T.Object3D();list.forEach(function(p,i){d.position.set(p[0],-.05,p[1]);d.rotation.set(0,p[2],0);d.updateMatrix();im.setMatrixAt(i,d.matrix)});im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;world.add(im);return im};
 var all=spots.map(function(p,i){return[p[0],p[1],(i%4)*Math.PI/2]});
