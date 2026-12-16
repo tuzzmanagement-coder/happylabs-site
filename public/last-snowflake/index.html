@@ -3746,7 +3746,7 @@ var css=document.createElement('style');css.textContent="#menu .term{display:fle
 +".sknd .lb{margin-top:3px;font:700 11px 'IBM Plex Sans',system-ui;color:#c5cddb;text-align:center;max-width:110px;text-shadow:0 1px 3px #000;line-height:1.15}.sknd.lk .lb{color:#6d7686}"
 +".sknd .pp.sm{margin-top:4px}.sknd.nw{animation:sknw .8s cubic-bezier(.2,1.6,.4,1)}@keyframes sknw{from{transform:scale(.2);opacity:0}}"
 +".sknd.bp .hw{animation:skb .5s ease-out}@keyframes skb{40%{transform:scale(1.35);filter:brightness(1.8) drop-shadow(0 0 18px #fff)}}"
-+".sktt{position:absolute;font:900 54px 'Segoe Print','Bradley Hand','Comic Sans MS',cursive;color:#ff7a0f;opacity:.92;text-shadow:0 0 22px rgba(255,122,15,.4);pointer-events:none;transform:rotate(-2deg);white-space:nowrap}"
++".sktt{position:absolute;font:800 58px 'Barlow Condensed','Barlow','Oswald','Arial Narrow',Impact,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#ff7a0f;opacity:.92;text-shadow:0 0 22px rgba(255,122,15,.4);pointer-events:none;transform:none;white-space:nowrap}"
 +"#ski{position:absolute;left:16px;bottom:16px;width:320px;background:rgba(24,27,34,.95);border:2px solid #3a404d;border-left:5px solid #ff7a0f;border-radius:14px;padding:14px 16px;color:#e9eef7;z-index:4;box-shadow:0 12px 30px rgba(0,0,0,.5);backdrop-filter:blur(6px)}"
 +"#ski h3{margin:0 0 4px;font:800 18px Rockwell,'Roboto Slab',Georgia,serif;display:flex;gap:8px;align-items:center}#ski .sd{font-size:13px;color:#aab4c4;margin-bottom:8px;line-height:1.4}#ski .or{color:#ffa24a;font-weight:700;font-size:13px;margin:2px 0}"
 +"#ski .rq{font-size:12px;color:#ff7b6b;margin-top:3px}#ski .rq.ok{color:#7ee08a}#ski .cs{margin-top:10px;padding:9px 12px;border-radius:10px;background:#2b2f39;font:800 14px 'IBM Plex Sans',system-ui;text-align:center;color:#fff}#ski .cs.go{background:linear-gradient(#ff8a1f,#f06400);box-shadow:0 0 14px rgba(255,122,15,.5)}#ski .cs.mx{background:#3b3320;color:#ffd25a}"
@@ -3788,7 +3788,7 @@ function supd(){if(!$('mo'))return;$('mo').textContent='$'+coins.toFixed(2);sync
   var lb=n.type==='t'?TL[n.ti].n:n.n;var lt=(st==='lk'&&n.type!=='t'&&!can(n)&&l===0&&n.type!=='r'&&reqs(n).some(function(x){return!x[0]&&/Requires/.test(x[1])}))?'???':lb;n.el.querySelector('.lb').textContent=lt;
   if(n.ed)n.ed.setAttribute('class',l>0?'on':(visible(n)&&Lv(NB[n.lp])>0&&st==='av')?'av':'')});
  if(fitted!==tab3){fitted=tab3;fit()}
- info(sel&&NB[sel]);try{hb()}catch(e){}}
+ info(hv&&NB[hv]||sel&&NB[sel]);try{hb()}catch(e){}}
 function info(n){if(!n){ski.innerHTML="<h3>"+TI[tab3]+" "+TN[tab3]+"</h3><div class='sd'>Click any glowing node to learn it. New branches appear as you grow.</div><div class='or'>Orange ring: you can buy it now</div><div class='or'>Filled: owned</div>";return}
  var l=Lv(n),m=Mx(n),st=status(n),rq=reqs(n).map(function(r){return"<div class='rq "+(r[0]?'ok':'')+"'>"+(r[0]?'✓':'✗')+' '+r[1]+'</div>'}).join('');
  if(n.type==='r'){ski.innerHTML="<h3>"+n.i+' '+n.n+"</h3><div class='sd'>"+n.d+"</div>";return}
@@ -3808,7 +3808,7 @@ skv.addEventListener('pointermove',function(e){if(dg&&dg.m)return;if(TOUCH)retur
 var hv=null;skv.addEventListener('pointerleave',function(){hv=null;info(sel&&NB[sel])});
 addEventListener('pointerup',function(){if(dg&&!dg.m&&dg.n&&mode==='menu'){var n=dg.n;if(TOUCH&&sel!==n.id){sel=n.id;supd()}else{sel=n.id;buy(n);supd()}}dg=null;skv.classList.remove('gr')});
 skv.addEventListener('wheel',function(e){e.preventDefault();var r=skv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,z0=tz;tz=Math.max(.35,Math.min(1.8,tz*(e.deltaY<0?1.12:.89)));tx=mx-(mx-tx)*tz/z0;ty=my-(my-ty)*tz/z0;applyT()},{passive:false});
-upd=supd;window.__tree={buy:buy,node:function(id){return NB[id]},Lv:Lv,can:can,Cost:Cost,upd:supd,tab:function(i){tab3=i;fitted=-1;supd()}};
+upd=supd;window.__tree={buy:buy,node:function(id){return NB[id]},Lv:Lv,can:can,Cost:Cost,upd:supd,info:function(n){info(n)},hv:function(){return hv},dg:function(){return dg},tab:function(i){tab3=i;fitted=-1;supd()}};
 // open fresh each time the shop opens
 var _ss=showShop;showShop=function(){_ss();try{fitted=-1;ND.built=0;sel=null;supd()}catch(e){console.error(e)}};
 // ---------- next-unlock hud ----------
@@ -3825,9 +3825,20 @@ var _mk51=mkTool;mkTool=function(i){_mk51(i);var q=LV['q'+i]|0;try{if(typeof too
  var cf=TCOL[q-1];glow.intensity=cf?cf.li:0;if(cf)glow.color.setHex(cf.L)};
 var _r51=R.render,gt0=performance.now();R.render=function(a,b){try{var cf=TCOL[(LV['q'+cur]|0)-1];if(cf)glow.intensity=cf.li*(.82+.18*Math.sin((performance.now()-gt0)/380))}catch(e){}return _r51.call(this,a,b)};
 var _hb51=hb;hb=function(){_hb51();try{var tiles=$('hb').children;for(var i=0;i<tiles.length;i++){var q=LV['q'+i]|0,t=tiles[i];if(q>=2){var c=q>=3?'#ffb21f':'#3fc8ff';t.style.boxShadow='0 0 '+(q>=3?16:11)+'px '+c;t.style.borderColor=c}else{t.style.boxShadow='';t.style.borderColor=''}}}catch(e){}};
+try{try{if(!document.getElementById('lsbarlow')){var l=document.createElement('link');l.id='lsbarlow';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap';document.head.appendChild(l)}}catch(e){}
+var o=info;info=function(n){o(n);try{place(n)}catch(e){}};
+function place(n){var c=document.getElementById('ski');if(!c)return;var m=14;['left','right','top','bottom'].forEach(function(k){c.style[k]=''});
+ var v=skv.getBoundingClientRect(),cr;var nd=n&&n.el&&n.el.getBoundingClientRect();
+ var cw=c.offsetWidth,ch=c.offsetHeight;
+ var spots=[['left','bottom'],['right','bottom'],['left','top'],['right','top']];
+ function rect(p){var x=p[0]==='left'?v.left+m:v.right-m-cw,y=p[1]==='top'?v.top+m:v.bottom-m-ch;return{l:x,r:x+cw,t:y,b:y+ch}}
+ var pick=spots[0];if(nd){var best=-1;spots.forEach(function(p){var r=rect(p),ox=Math.max(0,Math.min(r.r,nd.right+24)-Math.max(r.l,nd.left-24)),oy=Math.max(0,Math.min(r.b,nd.bottom+24)-Math.max(r.t,nd.top-24));var ov=ox*oy;if(best<0||ov<best-1){best=ov;pick=p}})}
+ c.style[pick[0]]=m+'px';c.style[pick[1]]=m+'px'}
+}catch(e){}
 try{var _eq=equip;}catch(e){}
 supd();hb();
 })()}catch(e){console.error('v51 progression',e)}
+
 // ---- v48 ending: the snow globe, the workshop and the old man ----
 try{(function(){
 const T=THREE,V3=T.Vector3,Q4=T.Quaternion;
