@@ -87,6 +87,8 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;strok
 #clickPlay .cp{text-align:center;padding:22px 40px;border-radius:16px;background:rgba(14,20,30,.85);border:1px solid rgba(255,138,31,.4);box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #clickPlay .cpT{font-family:Rajdhani;font-weight:700;font-size:34px;letter-spacing:.2em;color:var(--or)}
 #clickPlay .cpS{font-family:Rajdhani;font-weight:600;font-size:15px;color:var(--mut);margin-top:4px}
+#pause.fromTitle{z-index:45}#pause.fromTitle #btnSave,#pause.fromTitle #btnQuit{display:none}#pause.fromTitle h2::after{content:''}
+#title.dim #logo,#title.dim #menu{visibility:hidden}
 /* SHOP */
 #shop{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 40%,#13223a 0%,#0b1322 55%,#070b14 100%);display:flex;flex-direction:column}
 #shop::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,138,31,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,138,31,.045) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
@@ -988,7 +990,8 @@ function buildColumns() {
 }
 // ---------- counter station, terminal, LED board ----------
 const STATION = {};
-const ANG_COUNTER = -Math.PI / 2 - 0.34, ANG_TERMINAL = -Math.PI / 2 - 0.62, R_STATION = 30.5;
+const ANG_GATE = RAMP_START + 0.11, ANG_COUNTER = ANG_GATE + 0.2, ANG_TERMINAL = ANG_GATE - 0.17, R_STATION = 27.4;
+const COL_STEP = Math.PI * 2 / 16, ANG_BOARD = Math.round(ANG_GATE / COL_STEP) * COL_STEP;
 function buildCounterMachine() {
   const g = new THREE.Group();
   const bodyM = new THREE.MeshStandardMaterial({ color: 0x24272c, metalness: 0.5, roughness: 0.35 });
@@ -1028,7 +1031,7 @@ function buildStation() {
   OBST.push({ box: true, obj: st, hx: 1.85, hz: 0.6 });
   STATION.depositPos = polar(R_STATION - 1.4, a, 0);
   // counting wall (hidden until bought)
-  const wall = new THREE.Group(); const wbase = polar(RIM_R - 1.3, a); wall.position.copy(wbase); faceCenter(wall, a); world.add(wall); wall.visible = false;
+  const wall = new THREE.Group(); const wbase = polar(RIM_R - 1.3, ANG_BOARD + COL_STEP); wall.position.copy(wbase); faceCenter(wall, ANG_BOARD + COL_STEP); world.add(wall); wall.visible = false;
   for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) { const cm = buildCounterMachine(); cm.group.position.set(-2.5 + c, 0.6 + r * 1.1, 0); cm.group.scale.setScalar(1.3); wall.add(cm.group); const shelf = new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 0.8), M.darkSteel); shelf.position.set(-2.5 + c, 0.58 + r * 1.1, 0); wall.add(shelf); }
   STATION.wall = wall;
   // terminal kiosk
@@ -1046,10 +1049,10 @@ function buildStation() {
   // LED board on outer wall
   const bc = screenCanvas(1600, 520); STATION.board = bc;
   const board = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.25), new THREE.MeshBasicMaterial({ map: bc.t, toneMapped: false, color: new THREE.Color(1.25, 1.25, 1.25) }));
-  const bp = polar(RIM_R - 0.25, (ANG_COUNTER + ANG_TERMINAL) / 2, 7.4); board.position.copy(bp); board.lookAt(0, 7.4, 0); world.add(board);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(10.4, 3.6, 0.2), M.darkSteel); frame.position.copy(polar(RIM_R - 0.12, (ANG_COUNTER + ANG_TERMINAL) / 2, 7.4)); frame.lookAt(0, 7.4, 0); world.add(frame);
+  const bp = polar(RIM_R - 0.75, ANG_BOARD, 7.4); board.position.copy(bp); board.lookAt(0, 7.4, 0); world.add(board);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(10.4, 3.6, 0.2), M.darkSteel); frame.position.copy(polar(RIM_R - 0.62, ANG_BOARD, 7.4)); frame.lookAt(0, 7.4, 0); world.add(frame);
   // hopper for crane dumps
-  const hop = new THREE.Group(); hop.position.copy(polar(PIT_R + 2.4, ANG_COUNTER - 0.02)); world.add(hop);
+  const hop = new THREE.Group(); hop.position.copy(polar(PIT_R + 2.7, ANG_COUNTER + 0.2)); world.add(hop);
   const hb = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 0.6, 1.8, 24, 1, true), M.yellow); hb.material = M.yellow; hb.position.y = 1.6; hb.material.side = THREE.DoubleSide; hop.add(hb);
   for (let k = 0; k < 4; k++) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.4, 0.12), M.darkSteel); leg.position.set(Math.cos(k * Math.PI / 2 + 0.78) * 0.9, 0.7, Math.sin(k * Math.PI / 2 + 0.78) * 0.9); hop.add(leg); }
   const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.7, 0), new THREE.Vector3(0, 0.3, 0), st.position.clone().sub(hop.position).multiplyScalar(0.5).setY(0.25), st.position.clone().sub(hop.position).setY(1.4)]), 40, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0x9aa3aa, metalness: 0.6, roughness: 0.2, transparent: true, opacity: 0.55 }));
@@ -1110,7 +1113,7 @@ function buildPallets() {
   PALLETS.mats = [];
   const dm = new THREE.Object3D();
   for (let k = 0; k < PALLETS.n; k++) {
-    const row = Math.floor(k / 6), col = k % 6; const a = ANG_TERMINAL - 0.22 - col * 0.058, r = RIM_R - 2 - row * 1.5;
+    const row = Math.floor(k / 6), col = k % 6; const a = ANG_COUNTER + 0.34 + col * 0.058, r = RIM_R - 2 - row * 1.5;
     dm.position.copy(polar(r, a)); dm.rotation.set(0, -a + (R() - 0.5) * 0.1, 0); dm.scale.setScalar(0); dm.updateMatrix();
     PALLETS.mats.push({ p: dm.position.clone(), ry: dm.rotation.y });
     PALLETS.base.setMatrixAt(k, dm.matrix); PALLETS.cube.setMatrixAt(k, dm.matrix);
@@ -1301,7 +1304,7 @@ function droneModel() {
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return { g, rotors, tank };
 }
-function dronePad(i) { const a = ANG_TERMINAL - 0.62 - (i % 6) * 0.055, r = PIT_R + 4.2 + Math.floor(i / 6) * 1.7; return polar(r, a, 0.3); }
+function dronePad(i) { const a = ANG_COUNTER + 0.72 + (i % 6) * 0.055, r = PIT_R + 4.2 + Math.floor(i / 6) * 1.7; return polar(r, a, 0.3); }
 function ensureDrones(n) {
   while (DRONES.length < n) {
     const i = DRONES.length; const m = droneModel(); const p = dronePad(i); m.g.position.copy(p); world.add(m.g);
@@ -1349,7 +1352,7 @@ function buildCrane() {
   if (CRANE.built) return; CRANE.built = true;
   const g = new THREE.Group(); world.add(g); CRANE.g = g; const Y = 11;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(PIT_R + 1.0, 0.28, 12, 160), M.yellow); ring.rotation.x = Math.PI / 2; ring.position.y = Y; g.add(ring);
-  for (let k = 0; k < 10; k++) { const a = (k + 0.5) / 10 * Math.PI * 2; const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, Y, 0.5), M.yellow); c.position.copy(polar(PIT_R + 1.0, a, Y / 2)); g.add(c); OBST.push({ x: c.position.x, z: c.position.z, r: 0.45 }); }
+  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 - 0.79; const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, Y, 0.5), M.yellow); c.position.copy(polar(PIT_R + 1.0, a, Y / 2)); g.add(c); OBST.push({ x: c.position.x, z: c.position.z, r: 0.45 }); }
   const bridge = new THREE.Group(); bridge.position.y = Y + 0.4; g.add(bridge); CRANE.bridge = bridge;
   for (const sz of [-0.7, 0.7]) { const gir = new THREE.Mesh(new THREE.BoxGeometry((PIT_R + 1.2) * 2, 0.7, 0.3), M.yellow); gir.position.z = sz; bridge.add(gir); }
   for (const sx of [-1, 1]) { const truck = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 2.0), M.darkSteel); truck.position.x = sx * (PIT_R + 1.0); bridge.add(truck); }
@@ -1748,7 +1751,7 @@ function updateInteract(dt) {
     const s = Math.min(P.carry, rate * dt); const f = s / P.carry; const v = P.carryVal * f; P.carry -= s; P.carryVal -= v; queueAdd(s, v);
     if (P.carry < 0.5) { queueAdd(P.carry, P.carryVal); P.carry = 0; P.carryVal = 0; if (GAME.tut < 2) { GAME.tut = 2; toast('Nice. Open the Vault Terminal [E] to spend your cut', 'good'); } }
     if (R() < dt * 40) spawnFx(_v1.copy(HAND_LOCAL).applyMatrix4(camera.matrixWorld), STATION.counters[0].group.localToWorld(_v2.copy(STATION.counters[0].hopperLocal)), 0, 0.5);
-    depositSfxT -= dt; if (depositSfxT <= 0) { depositSfxT = 0.09; sfx('pick', 0.5); }
+    depositSfxT -= dt; if (depositSfxT <= 0) { depositSfxT = 0.16; sfx('pick', 0.35); }
   }
   // crosshair hit feedback
   const hit = mouseDown ? null : aimSurface(GAME.st.reach); $('cross').classList.toggle('hit', !!(hit && thickAt(hit.x, hit.z) > 0.002));
@@ -1905,28 +1908,30 @@ function initAudio() {
     setVolumes();
     const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; AU.noise = nb;
     const loop = (filterType, freq, q) => { const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(f).connect(g).connect(AU.sfx); s.start(); return { g, f }; };
-    { // counter 'brrrr': noise -> bandpass -> tremolo (0..1) -> level (0 when idle)
-      const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 1.2;
-      const trem = ctx.createGain(); trem.gain.value = 0.5; const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 34; const lg = ctx.createGain(); lg.gain.value = 0.5; lfo.connect(lg).connect(trem.gain); lfo.start();
-      const level = ctx.createGain(); level.gain.value = 0; src.connect(f).connect(trem).connect(level).connect(AU.sfx); src.start(); AU.count = { g: level, f }; }
+    { // counter: soft paper-flutter whirr (noise -> lowpass -> gentle tremolo -> level)
+      const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1100; f.Q.value = 0.4;
+      const f2 = ctx.createBiquadFilter(); f2.type = 'highpass'; f2.frequency.value = 250;
+      const trem = ctx.createGain(); trem.gain.value = 0.8; const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 16; const lg = ctx.createGain(); lg.gain.value = 0.2; lfo.connect(lg).connect(trem.gain); lfo.start();
+      const hum = ctx.createOscillator(); hum.type = 'sine'; hum.frequency.value = 110; const hg = ctx.createGain(); hg.gain.value = 0.15; hum.connect(hg); hum.start();
+      const level = ctx.createGain(); level.gain.value = 0; src.connect(f).connect(f2).connect(trem).connect(level); hg.connect(level); level.connect(AU.sfx); src.start(); AU.count = { g: level, f }; }
     AU.vac = loop('lowpass', 900, 0.7); { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 160; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; o.connect(f).connect(AU.vac.g); o.start(); AU.vacOsc = o; }
     AU.amb = loop('lowpass', 120, 0.5); AU.amb.g.gain.value = 0.02;
     startMusic();
   } catch (e) { AU.ctx = null; }
 }
 function setVolumes() { if (!AU.ctx) return; AU.sfx.gain.value = SETTINGS.sfx; AU.music.gain.value = SETTINGS.music * 0.5; }
-function env(g, t0, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dcy); }
+function env(g, t0, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + Math.max(a, 0.012)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(a, 0.012) + dcy); }
 function noiseHit(type, freq, q, dur, vol, t0 = 0) { const c = AU.ctx, t = c.currentTime + t0; const s = c.createBufferSource(); s.buffer = AU.noise; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = c.createGain(); s.connect(f).connect(g).connect(AU.sfx); env(g, t, 0.005, vol, dur); s.start(t, Math.random() * 1.5, dur + 0.05); }
 function tone(freq, dur, vol, type = 'sine', t0 = 0, to = null) { const c = AU.ctx, t = c.currentTime + t0; const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur); const g = c.createGain(); o.connect(g).connect(AU.sfx); env(g, t, 0.01, vol, dur); o.start(t); o.stop(t + dur + 0.05); }
 function sfx(n, v = 1) {
   if (!AU.ctx) return;
   switch (n) {
-    case 'pick': noiseHit('bandpass', 3200 + Math.random() * 1500, 0.9, 0.07, 0.18 * v); noiseHit('highpass', 6000, 0.5, 0.04, 0.05 * v, 0.02); break;
-    case 'grab': noiseHit('bandpass', 2400, 0.7, 0.14, 0.25); noiseHit('bandpass', 4200, 1, 0.08, 0.1, 0.05); break;
-    case 'scoop': noiseHit('lowpass', 1800, 0.6, 0.22, 0.35); tone(110, 0.12, 0.12, 'sine', 0, 70); break;
-    case 'stepMoney': noiseHit('bandpass', 2000 + Math.random() * 800, 0.6, 0.12, 0.09); break;
-    case 'stepHard': noiseHit('lowpass', 500, 1, 0.06, 0.14); tone(90, 0.05, 0.05); break;
-    case 'land': noiseHit('lowpass', 400, 0.8, 0.18, 0.3); break;
+    case 'pick': noiseHit('lowpass', 1500 + Math.random() * 500, 0.7, 0.09, 0.06 * v); noiseHit('lowpass', 1100 + Math.random() * 300, 0.7, 0.07, 0.035 * v, 0.045); break;
+    case 'grab': noiseHit('lowpass', 1300, 0.6, 0.16, 0.08); noiseHit('lowpass', 900, 0.6, 0.12, 0.05, 0.06); break;
+    case 'scoop': noiseHit('lowpass', 900, 0.6, 0.24, 0.12); noiseHit('lowpass', 600, 0.5, 0.2, 0.06, 0.08); tone(90, 0.12, 0.04, 'sine', 0, 60); break;
+    case 'stepMoney': noiseHit('lowpass', 520 + Math.random() * 200, 0.5, 0.16, 0.05); noiseHit('lowpass', 900, 0.5, 0.08, 0.015, 0.05); break;
+    case 'stepHard': noiseHit('lowpass', 420, 0.8, 0.06, 0.07); tone(85, 0.05, 0.025); break;
+    case 'land': noiseHit('lowpass', 350, 0.7, 0.2, 0.12); break;
     case 'tick': tone(1800, 0.03, 0.05, 'triangle'); break;
     case 'open': tone(520, 0.12, 0.08, 'triangle'); tone(780, 0.16, 0.07, 'triangle', 0.06); break;
     case 'close': tone(780, 0.1, 0.06, 'triangle'); tone(520, 0.12, 0.06, 'triangle', 0.05); break;
@@ -1940,8 +1945,10 @@ function sfx(n, v = 1) {
 }
 function updateAudio(dt) {
   if (!AU.ctx) return; const t = AU.ctx.currentTime;
-  const near = camera.position.distanceTo(STATION.depositPos); const cv = UI.counting && !GAME.paused ? Math.max(0.01, 0.12 / (1 + near * 0.25)) : 0;
-  AU.count.g.gain.setTargetAtTime(cv, t, 0.05);
+  const cp = STATION.counters[0].group.getWorldPosition(_v2); const near = camera.position.distanceTo(cp);
+  const look = Math.max(0, _ray.set(0, 0, -1).applyQuaternion(camera.quaternion).dot(_v1.copy(cp).sub(camera.position).normalize()));
+  const cv = UI.counting && !GAME.paused && GAME.mode === 'play' && near < 14 ? 0.05 * Math.pow(look, 2) / (1 + near * near * 0.08) : 0;
+  AU.count.g.gain.setTargetAtTime(cv, t, 0.15);
   const tool = TOOLS.find(x => x.id === P.tool); const vv = P.using && !GAME.paused ? (tool.id === 'cannon' ? 0.22 : tool.id === 'hose' ? 0.18 : 0.12) : 0;
   AU.vac.g.gain.setTargetAtTime(vv, t, 0.08); AU.vacOsc.frequency.setTargetAtTime(tool.id === 'cannon' ? 90 : tool.id === 'hose' ? 120 : 170, t, 0.2);
 }
@@ -2016,7 +2023,7 @@ $('sens').oninput = e => { SETTINGS.sens = +e.target.value; saveSettings(); };
 $('vMusic').oninput = e => { SETTINGS.music = +e.target.value; setVolumes(); saveSettings(); };
 $('vSfx').oninput = e => { SETTINGS.sfx = +e.target.value; setVolumes(); saveSettings(); };
 document.querySelectorAll('#qSeg span').forEach(s => s.onclick = () => { SETTINGS.quality = s.dataset.q; saveSettings(); setupQuality(); });
-$('btnSettings').onclick = () => { initAudio(); $('pause').classList.remove('hidden'); $('sens').value = SETTINGS.sens; $('vMusic').value = SETTINGS.music; $('vSfx').value = SETTINGS.sfx; $('btnResume').textContent = 'BACK'; $('btnResume').onclick = () => { $('pause').classList.add('hidden'); $('btnResume').textContent = 'RESUME'; $('btnResume').onclick = closePause; }; };
+$('btnSettings').onclick = () => { initAudio(); $('pause').classList.add('fromTitle'); $('pause').querySelector('h2').textContent = 'SETTINGS'; $('title').classList.add('dim'); $('pause').classList.remove('hidden'); $('sens').value = SETTINGS.sens; $('vMusic').value = SETTINGS.music; $('vSfx').value = SETTINGS.sfx; $('btnResume').textContent = 'BACK'; $('btnResume').onclick = () => { $('pause').classList.add('hidden'); $('pause').classList.remove('fromTitle'); $('pause').querySelector('h2').textContent = 'PAUSED'; $('title').classList.remove('dim'); $('btnResume').textContent = 'RESUME'; $('btnResume').onclick = closePause; }; };
 function startGame(fresh) {
   initAudio();
   if (fresh) { try { localStorage.removeItem('ot_save'); } catch (e) { } }
