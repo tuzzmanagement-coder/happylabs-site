@@ -1455,12 +1455,21 @@ const P = { pos: new THREE.Vector3(0, 0, -34.2), vy: 0, yaw: Math.PI, pitch: -0.
 function ownedTools() { return TOOLS.filter(t => (GAME.up['t_' + t.id] || 0) > 0); }
 function cycleTool(d) { const o = ownedTools(); let i = o.findIndex(t => t.id === P.tool); i = (i + d + o.length) % o.length; selectTool(o[i].id); }
 function selectTool(id) { if (P.tool === id) return; P.tool = id; VM.swap = 1; buildHotbar(); sfx('tick'); }
+const PL_R = 0.32;
 function blocked(x0, z0, x1, z1) {
   const r0 = Math.hypot(x0, z0), r1 = Math.hypot(x1, z1), feet = P.pos.y, th = Math.atan2(z1, x1);
   if (r1 > RIM_R - 1.0) return true;
-  if (r0 >= PIT_R && r1 < PIT_R && !inGap(th) && feet < 0.95) return true;
-  if (r0 < PIT_R && r1 >= PIT_R) { if (feet < -0.55) return true; if (!inGap(th) && feet < 0.95) return true; }
-  if (r1 < PIT_R && (r0 < RAMP_IN) !== (r1 < RAMP_IN)) { const railTop = rampY(th) + 1.1; if (feet < railTop - 0.2) return true; }
+  // pit edge: wall + railing, with the player's body width. Only the ramp gate lets you through.
+  const gap = inGap(th) && feet > -0.7;
+  if (r0 < PIT_R) { if (!gap && r1 > PIT_R - PL_R) return true; if (gap && r1 >= PIT_R && feet < -0.6) return true; }
+  else if (!gap && feet < 0.95 && r1 < PIT_R + 0.12 + PL_R) return true;
+  // ramp railing (only while it sticks out of the cash)
+  const railTop = rampY(th) + 1.1;
+  if (r1 < PIT_R && feet < railTop - 0.2) {
+    const in0 = r0 < RAMP_IN + 0.12, lim = RAMP_IN + 0.12;
+    if (in0 && r1 > lim - PL_R && r0 <= lim - PL_R + 1e-3) return true;
+    if (!in0 && r1 < lim + PL_R && r0 >= lim + PL_R - 1e-3) return true;
+  }
   if (r1 < PIT_R && r0 < PIT_R) { // can't walk through ramp's start cliff / ramp edge from below
     const g1 = groundAt(x1, z1); if (g1 - feet > 1.4) return true;
   }
@@ -2066,7 +2075,14 @@ function initAudio() {
       const trem = ctx.createGain(); trem.gain.value = 0.8; const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 16; const lg = ctx.createGain(); lg.gain.value = 0.2; lfo.connect(lg).connect(trem.gain); lfo.start();
       const hum = ctx.createOscillator(); hum.type = 'sine'; hum.frequency.value = 110; const hg = ctx.createGain(); hg.gain.value = 0.15; hum.connect(hg); hum.start();
       const level = ctx.createGain(); level.gain.value = 0; src.connect(f).connect(f2).connect(trem).connect(level); hg.connect(level); level.connect(AU.sfx); src.start(); AU.count = { g: level, f }; }
-    AU.vac = loop('lowpass', 900, 0.7); { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 160; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; o.connect(f).connect(AU.vac.g); o.start(); AU.vacOsc = o; }
+    { // vacuum: airy whoosh (band-limited noise) + soft low hum, no buzz
+      const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 650; bp.Q.value = 0.6;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+      const sw = ctx.createGain(); sw.gain.value = 0.85; const lfo = ctx.createOscillator(); lfo.frequency.value = 0.7; const lg = ctx.createGain(); lg.gain.value = 0.12; lfo.connect(lg).connect(sw.gain); lfo.start();
+      const hum = ctx.createOscillator(); hum.type = 'sine'; hum.frequency.value = 72; const hg = ctx.createGain(); hg.gain.value = 0.35; hum.connect(hg); hum.start();
+      const level = ctx.createGain(); level.gain.value = 0; src.connect(bp).connect(lp).connect(sw).connect(level); hg.connect(level); level.connect(AU.sfx); src.start();
+      AU.vac = { g: level, f: bp }; AU.vacOsc = hum; }
     AU.amb = loop('lowpass', 120, 0.5); AU.amb.g.gain.value = 0.02;
     startMusic();
   } catch (e) { AU.ctx = null; }
@@ -2095,14 +2111,17 @@ function sfx(n, v = 1) {
     case 'layer': tone(55, 2.5, 0.25, 'sine', 0, 45); [523, 659, 784, 1046].forEach((f, i) => tone(f, 1.6, 0.06, 'triangle', 0.3 + i * 0.12)); break;
   }
 }
+let vacPopT = 0;
 function updateAudio(dt) {
   if (!AU.ctx) return; const t = AU.ctx.currentTime;
   const cp = STATION.counters[0].group.getWorldPosition(_v2); const near = camera.position.distanceTo(cp);
   const look = Math.max(0, _ray.set(0, 0, -1).applyQuaternion(camera.quaternion).dot(_v1.copy(cp).sub(camera.position).normalize()));
   const cv = UI.counting && !GAME.paused && GAME.mode === 'play' && near < 14 ? 0.05 * Math.pow(look, 2) / (1 + near * near * 0.08) : 0;
   AU.count.g.gain.setTargetAtTime(cv, t, 0.15);
-  const tool = TOOLS.find(x => x.id === P.tool); const vv = P.using && !GAME.paused ? (tool.id === 'cannon' ? 0.22 : tool.id === 'hose' ? 0.18 : 0.12) : 0;
-  AU.vac.g.gain.setTargetAtTime(vv, t, 0.08); AU.vacOsc.frequency.setTargetAtTime(tool.id === 'cannon' ? 90 : tool.id === 'hose' ? 120 : 170, t, 0.2);
+  const tool = TOOLS.find(x => x.id === P.tool); const vv = P.using && !GAME.paused ? (tool.id === 'cannon' ? 0.075 : tool.id === 'hose' ? 0.06 : 0.045) : 0;
+  AU.vac.g.gain.setTargetAtTime(vv, t, vv ? 0.12 : 0.25); AU.vacOsc.frequency.setTargetAtTime(tool.id === 'cannon' ? 55 : tool.id === 'hose' ? 62 : 72, t, 0.3);
+  AU.vac.f.frequency.setTargetAtTime((tool.id === 'cannon' ? 420 : tool.id === 'hose' ? 520 : 650) + (P.using ? 120 : 0), t, 0.4);
+  if (P.using && !GAME.paused) { vacPopT -= dt; if (vacPopT <= 0) { vacPopT = 0.07 + Math.random() * 0.09; noiseHit('lowpass', 1400 + Math.random() * 900, 0.5, 0.05, 0.018); } }
 }
 function startMusic() {
   const c = AU.ctx; const out = c.createGain(); out.gain.value = 0.12; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600;
