@@ -83,6 +83,10 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;strok
 #hint b{color:var(--txt)}
 @media (max-height:760px){#depthPanel{transform:translateY(-42%) scale(.78);transform-origin:right center}#topCenter{transform:translateX(-50%) scale(.85);transform-origin:top center}}
 @media (max-width:1100px){#hint{display:none}}
+#clickPlay{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;background:rgba(4,6,10,.45);cursor:pointer}
+#clickPlay .cp{text-align:center;padding:22px 40px;border-radius:16px;background:rgba(14,20,30,.85);border:1px solid rgba(255,138,31,.4);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#clickPlay .cpT{font-family:Rajdhani;font-weight:700;font-size:34px;letter-spacing:.2em;color:var(--or)}
+#clickPlay .cpS{font-family:Rajdhani;font-weight:600;font-size:15px;color:var(--mut);margin-top:4px}
 /* SHOP */
 #shop{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 40%,#13223a 0%,#0b1322 55%,#070b14 100%);display:flex;flex-direction:column}
 #shop::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,138,31,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,138,31,.045) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
@@ -215,6 +219,7 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;strok
   </div>
   <div id="hint"><b>WASD</b> move · <b>SHIFT</b> sprint · <b>LMB</b> collect · <b>E</b> interact · <b>SCROLL</b> tools · <b>ESC</b> menu</div>
 </div>
+<div id="clickPlay" class="hidden"><div class="cp"><div class="cpT">CLICK TO PLAY</div><div class="cpS">Mouse controls the camera · ESC to pause</div></div></div>
 <div id="shop" class="hidden">
   <div id="shopHead">
     <div id="shopTitle">VAULT TERMINAL<small>HAPPY RESERVE · VAULT 0</small></div>
@@ -1419,10 +1424,11 @@ const SETTINGS = { sens: 1, music: 0.5, sfx: 0.8, quality: 'high' };
 try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('ot_settings') || '{}')); } catch (e) { }
 addEventListener('keydown', e => { keys[e.code] = true; onKey(e); });
 addEventListener('keyup', e => { keys[e.code] = false; });
-canvas.addEventListener('mousedown', e => { if (GAME.mode !== 'play' || UI.shopOpen || GAME.paused) return; if (!locked && !freeMode) { relock(); } if (e.button === 0) mouseDown = true; });
+canvas.addEventListener('mousedown', e => { if (GAME.mode !== 'play' || UI.shopOpen || GAME.paused) return; if (!locked && !freeMode) { relock(); return; } if (e.button === 0) mouseDown = true; });
 addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; });
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; if (locked) { freeMode = false; canvas.style.cursor = ''; } if (!locked) { mouseDown = false; if (GAME.mode === 'play' && !UI.shopOpen && !UI.lockSwap && !freeMode) openPause(); UI.lockSwap = false; } });
-document.addEventListener('pointerlockerror', () => enterFreeMode());
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; if (locked) { lockFails = 0; $('clickPlay').classList.add('hidden'); } if (!locked) { mouseDown = false; lastExit = performance.now(); if (GAME.mode === 'play' && !UI.shopOpen && !UI.lockSwap && !freeMode) openPause(); UI.lockSwap = false; } });
+document.addEventListener('pointerlockerror', () => lockFailed());
+let lockFails = 0, lastExit = -1e9;
 let skipMove = true;
 document.addEventListener('mouseleave', () => { mouseX = -1; skipMove = true; }); document.addEventListener('mouseenter', () => { skipMove = true; });
 addEventListener('blur', () => { mouseX = -1; skipMove = true; mouseDown = false; for (const k in keys) keys[k] = false; });
@@ -1430,7 +1436,8 @@ addEventListener('mousemove', e => { mouseX = e.clientX / innerWidth;
   if (!locked) { if (!(freeMode && GAME.mode === 'play' && !UI.shopOpen && !GAME.paused && $('lore').classList.contains('hidden'))) return;
     if (skipMove) { skipMove = false; return; } if (Math.abs(e.movementX) > 70 || Math.abs(e.movementY) > 70) return; } P.yaw -= e.movementX * 0.0022 * SETTINGS.sens; P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - e.movementY * 0.0022 * SETTINGS.sens)); });
 addEventListener('wheel', e => { if ((locked || freeMode) && GAME.mode === 'play' && !UI.shopOpen && !GAME.paused) cycleTool(Math.sign(e.deltaY)); }, { passive: true });
-function enterFreeMode() { if (freeMode) return; freeMode = true; GAME.paused = false; $('pause').classList.add('hidden'); canvas.style.cursor = 'none'; if (GAME.mode === 'play') toast('Mouse lock is blocked here: move the mouse to look, push it to the screen edge to turn. Open the game in a full tab for best controls.', 'warn'); }
+function enterFreeMode() { if (freeMode) return; freeMode = true; GAME.paused = false; $('pause').classList.add('hidden'); $('clickPlay').classList.add('hidden'); if (GAME.mode === 'play') toast('Mouse lock is blocked in this viewer: move the mouse to look, arrow keys also turn. Play on happylabs for full controls.', 'warn'); }
+function lockFailed() { if (locked) return; if (performance.now() - lastExit > 2500) lockFails++; if (lockFails >= 3) enterFreeMode(); }
 
 // ===================== PLAYER =====================
 const P = { pos: new THREE.Vector3(0, 0, -34.2), vy: 0, yaw: Math.PI, pitch: -0.12, ground: true, carry: 0, carryVal: 0, tool: 'hands', act: 0, actT: 0, using: false, camY: 1.7, bob: 0, fullWarn: 0, depositing: false };
@@ -1462,7 +1469,6 @@ function updatePlayer(dt) {
   const dx = wish.x * spd * dt, dz = wish.z * spd * dt; const x0 = P.pos.x, z0 = P.pos.z;
   if (!blocked(x0, z0, x0 + dx, z0 + dz)) { P.pos.x += dx; P.pos.z += dz; }
   else { if (!blocked(x0, z0, x0 + dx, z0)) P.pos.x += dx; else if (!blocked(x0, z0, x0, z0 + dz)) P.pos.z += dz; }
-  if (freeMode && !UI.shopOpen && !GAME.paused && mouseX >= 0) { if (mouseX < 0.12) P.yaw += 2.6 * dt * (0.12 - mouseX) / 0.12 + 0.6 * dt; else if (mouseX > 0.88) P.yaw -= 2.6 * dt * (mouseX - 0.88) / 0.12 + 0.6 * dt; }
   if (!UI.shopOpen) { if (keys.ArrowLeft) P.yaw += 2.2 * dt; if (keys.ArrowRight) P.yaw -= 2.2 * dt; if (keys.ArrowUp) P.pitch = Math.min(1.5, P.pitch + 1.6 * dt); if (keys.ArrowDown) P.pitch = Math.max(-1.5, P.pitch - 1.6 * dt); }
   const g = groundAt(P.pos.x, P.pos.z);
   if (keys.Space && P.ground && !UI.shopOpen) { P.vy = 6.6; P.ground = false; }
@@ -1773,7 +1779,7 @@ function takeValuable(v) {
 }
 function showLore(L) { $('loreT').textContent = ['A SEALED ENVELOPE', 'A BANK WRAPPER', 'A LEDGER PAGE', 'A KEYCARD', 'A PRINTER\'S PROOF', 'A WARM MONEY COUNTER'][L]; $('loreP').textContent = '"' + LAYER_LORE[L] + '"'; $('loreF').textContent = `FOUND AT ${LAYER_NAMES[L].toUpperCase()} · VAULT 0`; $('lore').classList.remove('hidden'); if (locked) UI.lockSwap = true; document.exitPointerLock(); }
 function closeLore() { $('lore').classList.add('hidden'); relock(); }
-function relock() { if (freeMode) { GAME.paused = false; return; } try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => enterFreeMode()); } catch (e) { enterFreeMode(); } setTimeout(() => { if (!locked && GAME.mode === 'play' && !freeMode && !UI.shopOpen && $('pause').classList.contains('hidden')) enterFreeMode(); }, 1200); }
+function relock() { if (freeMode || locked) { GAME.paused = false; return; } try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => lockFailed()); } catch (e) { lockFailed(); } }
 
 // ===================== SHOP / SKILL TREE =====================
 const NODE_PX = 150, NODE_PY = 135;
@@ -2001,7 +2007,7 @@ addEventListener('resize', () => { camera.aspect = vmCam.aspect = innerWidth / i
 function saveSettings() { try { localStorage.setItem('ot_settings', JSON.stringify(SETTINGS)); } catch (e) { } }
 
 // ===================== MENUS =====================
-function openPause() { if (GAME.mode !== 'play') return; GAME.paused = true; mouseDown = false; $('pause').classList.remove('hidden'); $('sens').value = SETTINGS.sens; $('vMusic').value = SETTINGS.music; $('vSfx').value = SETTINGS.sfx; }
+function openPause() { if (GAME.mode !== 'play') return; GAME.paused = true; mouseDown = false; $('clickPlay').classList.add('hidden'); $('pause').classList.remove('hidden'); $('sens').value = SETTINGS.sens; $('vMusic').value = SETTINGS.music; $('vSfx').value = SETTINGS.sfx; }
 function closePause() { GAME.paused = false; $('pause').classList.add('hidden'); relock(); }
 $('btnResume').onclick = closePause;
 $('btnSave').onclick = () => saveGame(false);
@@ -2023,6 +2029,7 @@ function startGame(fresh) {
 $('btnPlay').onclick = () => startGame(false);
 $('btnNew').onclick = () => { const b = $('btnNew'); if (b.dataset.armed) { try { localStorage.removeItem('ot_save'); } catch (e) { } startGame(true); return; } b.dataset.armed = 1; b.textContent = 'CLICK AGAIN TO ERASE SAVE'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'NEW VAULT'; }, 3000); };
 $('loreOk').onclick = closeLore;
+$('clickPlay').addEventListener('click', () => relock());
 document.querySelectorAll('#admin button').forEach(b => b.onclick = () => adminAct(b.dataset.a));
 function adminAct(a) {
   if (a.startsWith('cut')) { GAME.cut += Math.pow(10, +a.slice(3)); toast('Admin: cut added'); }
@@ -2062,6 +2069,7 @@ function frame(now) { if (window.__TEST__) { window.__FR = (window.__FR || 0) + 
     VM.root && (VM.root.visible = false);
   } else if (!GAME.paused) {
     GAME.playTime += dt; VM.root.visible = true;
+    { const need = !locked && !freeMode && !UI.shopOpen && $('lore').classList.contains('hidden') && $('admin').classList.contains('hidden'); $('clickPlay').classList.toggle('hidden', !need); }
     updatePlayer(dt); updateTool(dt, GAME.t); updateInteract(dt); updateCounter(dt);
     updateDrones(dt, GAME.t, GAME.st); updateCrane(dt, GAME.t, GAME.st);
     updateViewmodel(dt, GAME.t); updateHud(dt); updateAudio(dt);
