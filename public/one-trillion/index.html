@@ -89,6 +89,8 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;strok
 #clickPlay .cpS{font-family:Rajdhani;font-weight:600;font-size:15px;color:var(--mut);margin-top:4px}
 #pause.fromTitle{z-index:45}#pause.fromTitle #btnSave,#pause.fromTitle #btnQuit{display:none}#pause.fromTitle h2::after{content:''}
 #title.dim #logo,#title.dim #menu{visibility:hidden}
+#coBadge{position:fixed;top:118px;left:22px;z-index:14;display:none;padding:5px 12px;border-radius:999px;background:rgba(14,18,25,.85);border:1px solid var(--or);color:var(--or2);font:700 12px Rajdhani,sans-serif;letter-spacing:.14em;pointer-events:none}
+#coJoin{z-index:60}
 /* SHOP */
 #shop{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 40%,#13223a 0%,#0b1322 55%,#070b14 100%);display:flex;flex-direction:column}
 #shop::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,138,31,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,138,31,.045) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
@@ -219,7 +221,7 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;strok
     <div id="carryBar"><i></i><span>0 / 20</span></div>
     <div id="hotbar"></div>
   </div>
-  <div id="hint"><b>WASD</b> move · <b>SHIFT</b> sprint · <b>LMB</b> collect · <b>E</b> interact · <b>SCROLL</b> tools · <b>ESC</b> menu</div>
+  <div id="hint"><b>WASD</b> move · <b>SHIFT</b> sprint · <b>LMB</b> collect · <b>E</b> interact · <b>SCROLL</b> tools · <b>V</b> camera · <b>ESC</b> menu</div>
 </div>
 <div id="clickPlay" class="hidden"><div class="cp"><div class="cpT">CLICK TO PLAY</div><div class="cpS">Mouse controls the camera · ESC to pause</div></div></div>
 <div id="shop" class="hidden">
@@ -232,6 +234,7 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;strok
   <div id="shopFoot"><span>DRAG TO PAN · SCROLL TO ZOOM · CLICK TO BUY</span><span>[E] / [ESC] CLOSE</span></div>
 </div>
 <div id="tip" class="hidden"></div>
+<div id="coJoin" class="modal hidden"><div class="box" style="max-width:460px;text-align:center"><h2 id="coJt">JOINING…</h2><p id="coJm" style="color:#cbd5e1;margin:0 0 18px;line-height:1.45"></p><div class="col"><button class="btn hidden" id="coJg">PLAY</button><button class="btn ghost" id="coJc">CANCEL</button></div></div></div>
 <div id="loading"><div class="t">PRINTING MONEY</div><div class="bar"><i id="loadBar"></i></div></div>
 <div id="title" class="hidden">
   <canvas id="rain"></canvas>
@@ -249,6 +252,8 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;strok
   <div class="opt">Mouse sensitivity <input type="range" id="sens" min="0.2" max="2.5" step="0.05"></div>
   <div class="opt">Music <input type="range" id="vMusic" min="0" max="1" step="0.05"></div>
   <div class="opt">Sound effects <input type="range" id="vSfx" min="0" max="1" step="0.05"></div>
+  <button class="btn ghost hidden" id="btnCoop">PLAY WITH A FRIEND</button>
+  <button class="btn ghost" id="btnCam">CAMERA: FIRST PERSON</button>
   <button class="btn ghost" id="btnSave">SAVE GAME</button>
   <button class="btn ghost" id="btnQuit">QUIT TO TITLE</button>
 </div></div></div>
@@ -270,6 +275,9 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 // ===================== WORLD GEOMETRY + ECONOMY (pure, no DOM) =====================
 const PIT_R = 24, RAMP_IN = 20, DEPTH = 48, LAYER_H = 8, RIM_R = 40, CEIL_Y = 22;
 const GRID = 192, CELL = (PIT_R * 2) / GRID, NV = GRID + 1;
@@ -1411,7 +1419,7 @@ function updateFx(dt) {
   const tgtW = new THREE.Vector3();
   for (let i = 0; i < FX.n; i++) {
     const f = FX.items[i]; if (!f.on) continue; f.t += dt;
-    if (f.tgt === 'hand') tgtW.copy(HAND_LOCAL).applyMatrix4(camera.matrixWorld); else if (f.tgt && f.tgt.isObject3D) f.tgt.getWorldPosition(tgtW); else tgtW.copy(f.tv);
+    if (f.tgt === 'hand') handWorld(tgtW); else if (f.tgt && f.tgt.isObject3D) f.tgt.getWorldPosition(tgtW); else tgtW.copy(f.tv);
     const d = tgtW.sub(f.p); const dist = d.length(); const k = Math.min(1, f.t * 1.8);
     f.v.lerp(d.multiplyScalar(Math.min(14, 4 + f.t * 30) / Math.max(dist, 0.001)), Math.min(1, dt * (3 + k * 10))); f.v.y -= 3 * dt * (1 - k);
     f.p.addScaledVector(f.v, dt); f.rx += dt * 9; f.rz += dt * 6;
@@ -1486,7 +1494,7 @@ function updatePlayer(dt) {
 }
 const _ray = new THREE.Vector3();
 function aimSurface(reach) {
-  const o = camera.position, d = _ray.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  const o = EYE.p, d = _ray.set(0, 0, -1).applyQuaternion(EYE.q);
   for (let s = 0.2; s <= reach; s += 0.04) {
     const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s; if (Math.hypot(x, z) >= PIT_R - 0.02) continue;
     if (y <= hAt(x, z)) return { x, y, z, d: s };
@@ -1509,7 +1517,7 @@ function updateTool(dt, t) {
     const r = dig(hit.x, hit.z, tool.radius * (1 + (tier - 1) * 0.15), amt); addCarry(r);
     const n = Math.min(4, 1 + Math.floor(R() * 3)); for (let k = 0; k < n; k++) spawnFx(_v1.set(hit.x + (R() - 0.5) * tool.radius * 1.6, hAt(hit.x, hit.z) + 0.03, hit.z + (R() - 0.5) * tool.radius * 1.6), 'hand', layerOf(hit.y), 0.42);
   } else if (P.actT <= 0) {
-    P.actT = tool.int; VM.act = 1;
+    P.actT = tool.int; VM.act = 1; P.actN = (P.actN || 0) + 1;
     const amt = Math.min(space, perAct); const r = dig(hit.x, hit.z, tool.radius * (1 + (tier - 1) * 0.12), amt); addCarry(r);
     if (tool.id === 'hands') { const k = nearestNote(hit.x, hit.z, 0.5); if (k >= 0) { spawnFx(_v1.set(PR.x[k], hAt(PR.x[k], PR.z[k]) + 0.02, PR.z[k]), 'hand', layerOf(hit.y), 0.5); reshuffleProp(k); } else spawnFx(_v1.set(hit.x, hit.y + 0.02, hit.z), 'hand', layerOf(hit.y), 0.5); }
     else { const n = Math.min(16, 2 + Math.round(Math.log2(amt + 1) * 1.6)); for (let k = 0; k < n; k++) spawnFx(_v1.set(hit.x + (R() - 0.5) * tool.radius * 1.4, hAt(hit.x, hit.z) + 0.03, hit.z + (R() - 0.5) * tool.radius * 1.4), 'hand', layerOf(hit.y), 0.45); }
@@ -1649,6 +1657,149 @@ function updateViewmodel(dt, t) {
   VM.held.visible = tool === 'hands' && (P.carry > 0 || (VM.act > 0 && ph > 0.5));
   if (tool === 'handful') VM.tools.handful.userData.wad.visible = P.carry > 0 || (VM.act > 0 && ph > 0.5);
 }
+// ===================== CHARACTER (rigged Mixamo model, procedurally animated) =====================
+const CHAR = { src: null, loading: false, failed: false, ready: [] };
+function loadCharacter(cb) {
+  if (CHAR.src) { cb && cb(); return; } if (cb) CHAR.ready.push(cb); if (CHAR.loading || CHAR.failed) return; CHAR.loading = true;
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+  L.load(new URL('character.glb', location.href).href, g => {
+    CHAR.loading = false; CHAR.src = g.scene;
+    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const m = o.material; if (m) { m.envMapIntensity = 0.6; if (/hair/i.test(m.name)) { m.transparent = false; m.alphaTest = 0.45; } } } });
+    CHAR.ready.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  }, undefined, e => { CHAR.loading = false; CHAR.failed = true; console.warn('character model', e); });
+}
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _t = new THREE.Vector3(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion();
+class Rig {
+  constructor(root) {
+    this.root = root; this.b = {};
+    root.traverse(o => { if (o.isBone) { const n = o.name.replace(/^mixamorig\d*:?/, ''); if (!this.b[n]) this.b[n] = o; } });
+    this.rest = new Map(); root.traverse(o => { if (o.isBone) this.rest.set(o, { q: o.quaternion.clone(), p: o.position.clone() }); });
+    const B = this.b; root.updateMatrixWorld(true);
+    const len = (a, b) => B[a].getWorldPosition(_a).distanceTo(B[b].getWorldPosition(_b)) / root.scale.x;
+    this.L = { arm: len('LeftArm', 'LeftForeArm'), fore: len('LeftForeArm', 'LeftHand'), thigh: len('LeftUpLeg', 'LeftLeg'), shin: len('LeftLeg', 'LeftFoot') };
+    this.hipY = B.Hips.position.y; this.fingers = { L: [], R: [] };
+    for (const s of ['Left', 'Right']) for (const f of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) for (let k = 1; k <= 3; k++) { const bn = B[s + 'Hand' + f + k]; if (bn) this.fingers[s[0]].push({ bn, f, k }); }
+  }
+  reset() { this.rest.forEach((r, o) => { o.quaternion.copy(r.q); o.position.copy(r.p); }); }
+  // rotate bone so its child points at world target
+  aim(bone, child, target) {
+    bone.updateWorldMatrix(true, true);
+    const P = bone.getWorldPosition(_a), C = child.getWorldPosition(_b);
+    const cur = _c.subVectors(C, P).normalize(), des = _t.subVectors(target, P).normalize();
+    if (cur.lengthSq() < 1e-8 || des.lengthSq() < 1e-8) return;
+    _qa.setFromUnitVectors(cur, des); bone.parent.getWorldQuaternion(_qb);
+    _qc.copy(_qb).invert().multiply(_qa).multiply(_qb); bone.quaternion.premultiply(_qc);
+  }
+  twoBone(up, mid, end, target, pole, L1, L2) {
+    up.updateWorldMatrix(true, false); const A = up.getWorldPosition(new THREE.Vector3());
+    const s = this.root.scale.x; L1 *= s; L2 *= s;
+    const d = new THREE.Vector3().subVectors(target, A); let dist = d.length(); const max = (L1 + L2) * 0.999;
+    if (dist > max) { d.setLength(max); dist = max; } if (dist < 1e-4) return;
+    const dir = d.clone().normalize(); const cosA = THREE.MathUtils.clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -1, 1);
+    const pp = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
+    const E = A.clone().addScaledVector(dir, L1 * cosA).addScaledVector(pp, L1 * Math.sqrt(1 - cosA * cosA));
+    this.aim(up, mid, E); this.aim(mid, end, A.clone().add(d));
+  }
+  rotLocal(bone, x, y, z) { bone.quaternion.multiply(_qa.setFromEuler(new THREE.Euler(x, y, z))); }
+  // rotate bone about a WORLD axis (after parents are posed)
+  rotWorld(bone, axis, ang) { bone.updateWorldMatrix(true, false); bone.parent.getWorldQuaternion(_qb); _qa.setFromAxisAngle(axis, ang); _qc.copy(_qb).invert().multiply(_qa).multiply(_qb); bone.quaternion.premultiply(_qc); }
+  curl(side, amt, thumb) {
+    for (const { bn, f, k } of this.fingers[side]) {
+      const r = this.rest.get(bn); bn.quaternion.copy(r.q);
+      const a = f === 'Thumb' ? (thumb ?? amt) * (k === 1 ? 0.25 : 0.55) : amt * (k === 1 ? 0.9 : k === 2 ? 1.1 : 0.8);
+      // Mixamo finger bones bend about their local Z (left) / -Z (right)
+      bn.quaternion.multiply(_qa.setFromAxisAngle(f === 'Thumb' ? _c.set(0, 0, 1) : _c.set(0, 0, 1), side === 'L' ? a : -a));
+    }
+  }
+}
+// pose state shared by local + remote avatars
+function makeAvatar(nameTag) {
+  if (!CHAR.src) return null;
+  const model = SkeletonUtils.clone(CHAR.src); const root = new THREE.Group(); root.add(model);
+  model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const rig = new Rig(model); const av = { root, model, rig, ph: 0, sp: 0, run: 0, air: 0, crouch: 0, act: 0, actK: 0, tool: 'hands', toolMesh: {}, px: 0, pz: 0, vel: 0, t: 0, using: 0, carry: 0, pitch: 0 };
+  if (nameTag) { const s = makeTag(nameTag); s.position.y = 2.15; root.add(s); av.tag = s; }
+  for (const k in VM.tools) { const g = VM.tools[k].clone(true); g.visible = false; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); g.scale.setScalar(1.15); root.add(g); av.toolMesh[k] = g; }
+  return av;
+}
+function makeTag(name) {
+  const c = mkCanvas(512, 112), g = c.getContext('2d'); g.fillStyle = 'rgba(14,18,25,.85)'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 496, 96, 48) : g.rect(8, 8, 496, 96); g.fill();
+  g.strokeStyle = '#ff8a1f'; g.lineWidth = 5; g.stroke(); g.fillStyle = '#ffb347'; g.font = 'bold 54px Rajdhani, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(name).slice(0, 16), 256, 60);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: true })); s.scale.set(1.1, 0.24, 1); return s;
+}
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// drive an avatar. st: {x,y,z,yaw,pitch,tool,act (0..1 progress, 0 = idle), using, carry, air, sprint}
+function animateAvatar(av, st, dt) {
+  const R0 = av.rig, B = R0.b; av.t += dt;
+  // speed from movement
+  const d = Math.hypot(st.x - av.px, st.z - av.pz); av.px = st.x; av.pz = st.z; let v = dt > 0 ? d / dt : 0; if (v > 15) v = av.vel; if (st.vel !== undefined) v = st.vel; av.vel += (v - av.vel) * (1 - Math.exp(-dt * 8));
+  const k = 1 - Math.exp(-dt * 10);
+  av.sp += (Math.min(1, av.vel / 2.2) - av.sp) * k; av.run += ((st.sprint && av.vel > 4 ? 1 : 0) - av.run) * (1 - Math.exp(-dt * 6));
+  av.air += ((st.air ? 1 : 0) - av.air) * (1 - Math.exp(-dt * 12)); av.using += ((st.using ? 1 : 0) - av.using) * k; av.pitch += (st.pitch - av.pitch) * k;
+  const stride = 1.35 + av.run * 0.9; av.ph += (av.vel * dt / stride) * Math.PI * 2 * (av.air > 0.5 ? 0.2 : 1);
+  av.root.position.set(st.x, st.y, st.z); av.root.rotation.y = st.yaw + Math.PI; // model faces +z; player forward is -z
+  for (const t in av.toolMesh) av.toolMesh[t].visible = t === st.tool && t !== 'hands' && t !== 'handful';
+  const tool = st.tool, act = st.act || 0, aS = act > 0 ? Math.sin(act * Math.PI) : 0;
+  R0.reset();
+  const s = av.sp, run = av.run, air = av.air, ph = av.ph;
+  // ---- body ----
+  let crouch = 0, lean = 0.05 * s + 0.22 * run, twist = 0;
+  if ((tool === 'hands' || tool === 'handful') && act > 0) { crouch = 0.42 * aS; lean += 0.75 * aS; }
+  else if (tool === 'scoop' && act > 0) { crouch = 0.3 * aS; lean += 0.55 * aS; }
+  else if (tool === 'shovel' && act > 0) { crouch = 0.22 * aS; lean += 0.4 * aS; twist = -0.25 * aS; }
+  else if (tool === 'scoop' || tool === 'shovel') lean += 0.12;
+  if (av.using > 0.01 && (tool === 'vac' || tool === 'hose' || tool === 'cannon')) { lean += 0.1 + Math.max(0, -av.pitch) * 0.3; crouch += 0.06; }
+  const bob = (Math.abs(Math.cos(ph)) - 0.5) * (0.03 + 0.03 * run) * s;
+  B.Hips.position.y = R0.hipY - (crouch * 0.55 + 0.03 * s + 0.05 * run - bob + 0.12 * air) * 100;
+  B.Hips.position.z += (-crouch * 0.08) * 100;
+  R0.rotLocal(B.Hips, 0, Math.sin(ph) * 0.12 * s * (1 - air), 0);
+  const look = THREE.MathUtils.clamp(-av.pitch, -0.9, 1.1);
+  for (const n of ['Spine', 'Spine1', 'Spine2']) R0.rotLocal(B[n], lean / 3 + look * 0.08, (-Math.sin(ph) * 0.1 * s + twist) / 3, 0);
+  R0.rotLocal(B.Neck, look * 0.25, 0, 0); R0.rotLocal(B.Head, look * 0.35 - lean * 0.35, 0, 0);
+  av.root.updateMatrixWorld(true);
+  const W = (x, y, z) => av.root.localToWorld(new THREE.Vector3(x, y, z)); // char-local: +z forward, x = character's LEFT
+  const fwd = av.root.localToWorld(new THREE.Vector3(0, 0, 1)).sub(av.root.position).normalize();
+  // ---- legs ----
+  for (const [side, sx, o] of [['Left', 0.1, 0], ['Right', -0.1, Math.PI]]) {
+    const p = ph + o; const swing = Math.sin(p) * (0.3 + 0.22 * run) * s; const lift = Math.max(0, -Math.cos(p)) * (0.12 + 0.12 * run) * s;
+    let fx = sx, fy = 0.085 + lift, fz = swing;
+    if (air > 0.01) { fy = THREE.MathUtils.lerp(fy, 0.32, air); fz = THREE.MathUtils.lerp(fz, sx > 0 ? 0.12 : -0.08, air); }
+    if (crouch > 0.01) { fz += crouch * (sx > 0 ? 0.25 : -0.1); }
+    R0.twoBone(B[side + 'UpLeg'], B[side + 'Leg'], B[side + 'Foot'], W(fx, fy, fz), fwd.clone(), R0.L.thigh, R0.L.shin);
+    R0.rotLocal(B[side + 'Foot'], -Math.sin(p) * 0.25 * s, 0, 0);
+  }
+  // ---- arms ----
+  const sh = (side) => B[side + 'Arm'].getWorldPosition(new THREE.Vector3());
+  let hl, hr, cl = 0.45, cr = 0.45;
+  const swingL = -Math.sin(ph) * (0.22 + 0.25 * run) * s, swingR = Math.sin(ph) * (0.22 + 0.25 * run) * s;
+  hl = [0.21, 0.83 + 0.1 * run, swingL + 0.04]; hr = [-0.21, 0.83 + 0.1 * run, swingR + 0.04];
+  if (run > 0.1) { cl = cr = 0.9; }
+  const hipDrop = crouch * 0.55 + 0.12 * air;
+  if (air > 0.05) { hl = lerp3(hl, [0.3, 1.25, 0.2], air); hr = lerp3(hr, [-0.3, 1.25, 0.2], air); }
+  if (tool === 'hands' || tool === 'handful') {
+    if (act > 0) { const reach = smoothstep(0, 0.45, act) * (1 - smoothstep(0.6, 1, act)); hr = lerp3(hr, [-0.12, 0.18 + hipDrop * 0.2, 0.62], reach); cr = act < 0.45 ? 0.1 : 1.1; }
+    else if (st.carry) { hr = [-0.16, 1.0 - hipDrop, 0.28]; cr = 1.1; }
+  } else if (tool === 'scoop') {
+    const dn = aS; hr = lerp3([-0.12, 0.98, 0.34], [-0.1, 0.35, 0.62], dn); hl = lerp3([0.14, 0.95, 0.3], [0.16, 0.42, 0.56], dn); cr = 1.2; cl = 0.6;
+  } else if (tool === 'shovel') {
+    const dn = aS; hr = lerp3([-0.12, 0.9, 0.36], [-0.08, 0.5, 0.6], dn); hl = lerp3([0.06, 1.18, 0.12], [0.08, 0.95, 0.32], dn); cr = cl = 1.25;
+  } else if (tool === 'vac' || tool === 'hose' || tool === 'cannon') {
+    const aim = THREE.MathUtils.clamp(av.pitch, -0.9, 0.6) * 0.25; const jit = av.using > 0.5 ? (R() - 0.5) * 0.008 : 0;
+    hr = [-0.14 + jit, 1.0 + aim - hipDrop, 0.34]; hl = [0.12, 0.92 + aim - hipDrop, 0.46 + jit]; cr = cl = 1.2;
+  }
+  const pole = (side) => av.root.localToWorld(new THREE.Vector3(side === 'Left' ? 0.6 : -0.6, -0.8, -0.5)).sub(av.root.position).normalize();
+  R0.twoBone(B.LeftArm, B.LeftForeArm, B.LeftHand, W(...hl), pole('Left'), R0.L.arm, R0.L.fore);
+  R0.twoBone(B.RightArm, B.RightForeArm, B.RightHand, W(...hr), pole('Right'), R0.L.arm, R0.L.fore);
+  R0.curl('L', cl); R0.curl('R', cr);
+  // ---- tool in hand ----
+  const tm = av.toolMesh[tool]; if (tm && tm.visible) {
+    av.root.updateMatrixWorld(true); const hp = B.RightHand.getWorldPosition(new THREE.Vector3());
+    tm.position.copy(av.root.worldToLocal(hp.clone()));
+    let tp = 0.1; if (tool === 'scoop') tp = 0.35 + 0.5 * aS; if (tool === 'shovel') tp = 0.45 + 0.4 * aS; if (tool === 'vac' || tool === 'hose' || tool === 'cannon') tp = -av.pitch * 0.4 + 0.15;
+    tm.rotation.set(-tp, Math.PI, 0);
+  }
+}
+function lerp3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 // ===================== GAME STATE =====================
 const GAME = { mode: 'loading', up: { t_hands: 1 }, cut: 0, counted: 0, queueU: 0, queueV: 0, deepest: 0, st: null, t: 0, paused: false, avgSurf: 0, remainUnits: 1, ended: false, tut: 0, playTime: 0 };
 const UI = { shopOpen: false, tab: 'upgrades', lockSwap: false, flashCarry: 0, view: { tx: 0, ty: 0, s: 1 }, hover: null, counting: false, depositing: false };
@@ -1733,14 +1884,14 @@ function updateHud(dt) {
 }
 // ===================== INTERACTION =====================
 let promptTarget = null;
-function lookAtPoint(p, maxD, tol) { const d = _v2.copy(p).sub(camera.position); const dist = d.length(); if (dist > maxD) return false; const f = _ray.set(0, 0, -1).applyQuaternion(camera.quaternion); return d.normalize().dot(f) > Math.cos(tol + 0.25 / Math.max(dist, 0.5)); }
+function lookAtPoint(p, maxD, tol) { const d = _v2.copy(p).sub(EYE.p); const dist = d.length(); if (dist > maxD) return false; const f = _ray.set(0, 0, -1).applyQuaternion(EYE.q); return d.normalize().dot(f) > Math.cos(tol + 0.25 / Math.max(dist, 0.5)); }
 function updateInteract(dt) {
   promptTarget = null; let txt = '';
   if (GAME.mode !== 'play' || UI.shopOpen) { $('prompt').classList.add('hidden'); return; }
   for (const v of VAL) if (v.found && !v.taken && lookAtPoint(_v1.set(v.x, v.y + 0.08, v.z), 3.4, 0.12)) { promptTarget = { kind: 'val', v }; txt = `<b>E</b>Pick up ${VAL_TYPES[v.type].name}`; break; }
   const tp = new THREE.Vector3(); STATION.counters[0].group.getWorldPosition(tp);
   const kiosk = polar(R_STATION, ANG_TERMINAL, 1.3);
-  if (!promptTarget && camera.position.distanceTo(kiosk) < 2.8) { promptTarget = { kind: 'term' }; txt = '<b>E</b>Open Vault Terminal'; }
+  if (!promptTarget && EYE.p.distanceTo(kiosk) < 2.8) { promptTarget = { kind: 'term' }; txt = '<b>E</b>Open Vault Terminal'; }
   const nearCounter = Math.hypot(P.pos.x - STATION.depositPos.x, P.pos.z - STATION.depositPos.z) < 2.4 && P.pos.y > -0.5;
   if (!promptTarget && nearCounter) { promptTarget = { kind: 'dep' }; txt = P.carry > 0.5 ? `<b>E</b>Hold to feed the Money Counter · ${fmtN(Math.floor(P.carry))} notes` : 'Money Counter · collect notes from the pit first'; }
   const pr = $('prompt'); if (txt) { pr.innerHTML = txt; pr.classList.remove('hidden'); } else pr.classList.add('hidden');
@@ -1750,7 +1901,7 @@ function updateInteract(dt) {
     UI.depositing = true; const st = GAME.st; const rate = Math.max(20, P.carry * 1.6, st.countRate * 1.5);
     const s = Math.min(P.carry, rate * dt); const f = s / P.carry; const v = P.carryVal * f; P.carry -= s; P.carryVal -= v; queueAdd(s, v);
     if (P.carry < 0.5) { queueAdd(P.carry, P.carryVal); P.carry = 0; P.carryVal = 0; if (GAME.tut < 2) { GAME.tut = 2; toast('Nice. Open the Vault Terminal [E] to spend your cut', 'good'); } }
-    if (R() < dt * 40) spawnFx(_v1.copy(HAND_LOCAL).applyMatrix4(camera.matrixWorld), STATION.counters[0].group.localToWorld(_v2.copy(STATION.counters[0].hopperLocal)), 0, 0.5);
+    if (R() < dt * 40) spawnFx(handWorld(_v1), STATION.counters[0].group.localToWorld(_v2.copy(STATION.counters[0].hopperLocal)), 0, 0.5);
     depositSfxT -= dt; if (depositSfxT <= 0) { depositSfxT = 0.16; sfx('pick', 0.35); }
   }
   // crosshair hit feedback
@@ -1767,6 +1918,7 @@ function onKey(e) {
   if (e.repeat) return;
   if (e.code.startsWith('Digit')) { const i = +e.code.slice(5) - 1; const o = ownedTools(); if (o[i]) selectTool(o[i].id); }
   if (e.code === 'KeyQ') cycleTool(-1);
+  if (e.code === 'KeyV') toggleCam();
   if (e.code === 'Tab' && GAME.st.remote) openShop();
   if (e.code === 'KeyE' && promptTarget) {
     if (promptTarget.kind === 'term') openShop();
@@ -1967,6 +2119,7 @@ function b64(buf) { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i
 function unb64(s) { const bin = atob(s), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b.buffer; }
 function saveGame(silent) {
   if (GAME.mode !== 'play' && GAME.mode !== 'ending') return;
+  if (isGuest()) { if (!silent) toast('You are a guest: progress saves to the host’s vault'); return; }
   try {
     const d = { v: 1, up: GAME.up, cut: GAME.cut, counted: GAME.counted, qu: GAME.queueU, qv: GAME.queueV, deepest: GAME.deepest, disc: GAME.disc, tut: GAME.tut, ended: GAME.ended, pt: GAME.playTime,
       carry: P.carry, carryVal: P.carryVal, pos: [P.pos.x, P.pos.y, P.pos.z], yaw: P.yaw, pitch: P.pitch, tool: P.tool, H: b64(H.buffer), val: VAL.map(v => [v.taken ? 2 : v.found ? 1 : 0, +v.y.toFixed(3)]), rem: [STATS.removedUnits, STATS.removedValue] };
@@ -2024,10 +2177,12 @@ $('vMusic').oninput = e => { SETTINGS.music = +e.target.value; setVolumes(); sav
 $('vSfx').oninput = e => { SETTINGS.sfx = +e.target.value; setVolumes(); saveSettings(); };
 document.querySelectorAll('#qSeg span').forEach(s => s.onclick = () => { SETTINGS.quality = s.dataset.q; saveSettings(); setupQuality(); });
 $('btnSettings').onclick = () => { initAudio(); $('pause').classList.add('fromTitle'); $('pause').querySelector('h2').textContent = 'SETTINGS'; $('title').classList.add('dim'); $('pause').classList.remove('hidden'); $('sens').value = SETTINGS.sens; $('vMusic').value = SETTINGS.music; $('vSfx').value = SETTINGS.sfx; $('btnResume').textContent = 'BACK'; $('btnResume').onclick = () => { $('pause').classList.add('hidden'); $('pause').classList.remove('fromTitle'); $('pause').querySelector('h2').textContent = 'PAUSED'; $('title').classList.remove('dim'); $('btnResume').textContent = 'RESUME'; $('btnResume').onclick = closePause; }; };
-function startGame(fresh) {
+function startGame(fresh, asGuest) {
   initAudio();
-  if (fresh) { try { localStorage.removeItem('ot_save'); } catch (e) { } }
+  if (asGuest) { }
+  else if (fresh) { try { localStorage.removeItem('ot_save'); } catch (e) { } }
   else loadGame();
+  setTimeout(() => loadCharacter(), 2500);
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); GAME.mode = 'play'; GAME.paused = false; RAIN.on = false;
   buildHotbar(); refreshDepthStack(); applyUpgradeVisuals();
   relock();
@@ -2075,10 +2230,11 @@ function frame(now) { if (window.__TEST__) { window.__FR = (window.__FR || 0) + 
     const a = GAME.t * 0.05; camera.position.set(Math.cos(a) * 30, 7 + Math.sin(GAME.t * 0.2) * 1.2, Math.sin(a) * 30); camera.lookAt(0, -7, 0);
     VM.root && (VM.root.visible = false);
   } else if (!GAME.paused) {
-    GAME.playTime += dt; VM.root.visible = true;
+    GAME.playTime += dt;
     { const need = !locked && !freeMode && !UI.shopOpen && $('lore').classList.contains('hidden') && $('admin').classList.contains('hidden'); $('clickPlay').classList.toggle('hidden', !need); }
-    updatePlayer(dt); updateTool(dt, GAME.t); updateInteract(dt); updateCounter(dt);
-    updateDrones(dt, GAME.t, GAME.st); updateCrane(dt, GAME.t, GAME.st);
+    updatePlayer(dt); applyCamera(); updateTool(dt, GAME.t); updateInteract(dt); updateCounter(dt);
+    if (isGuest()) guestAutomation(dt, GAME.t); else { updateDrones(dt, GAME.t, GAME.st); updateCrane(dt, GAME.t, GAME.st); }
+    updateLocalAvatar(dt); updatePeer(dt);
     updateViewmodel(dt, GAME.t); updateHud(dt); updateAudio(dt);
     if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('show'); }
     autosaveT -= dt; if (autosaveT <= 0) { autosaveT = 20; saveGame(true); }
@@ -2113,6 +2269,227 @@ async function init() {
 const _origStart = startGame;
 document.getElementById('btnPlay').addEventListener('click', () => { RAIN.on = false; });
 init();
-if (window.__TEST__) window.__G = { recompute, setLocked: (v) => { locked = v; }, setMouse: (v) => { mouseDown = v; }, keys, THREE, P, GAME, camera, dig, adminAct, openShop, closeShop, renderTree, STATION, CRANE, DRONES, startGame, hAt, H, F, VAL, updateProps, setupQuality, SETTINGS, buy: (id) => { const n = NODE[id]; GAME.cut += n.costs[GAME.up[id] || 0] || 0; buy(n, document.body); }, selectTool, VM, queueAdd, composer: () => composer, toast };
+if (window.__TEST__) window.__G = { loadCharacter, makeAvatar, animateAvatar, CHAR, scene, world, recompute, setLocked: (v) => { locked = v; }, setMouse: (v) => { mouseDown = v; }, keys, THREE, P, GAME, camera, dig, adminAct, openShop, closeShop, renderTree, STATION, CRANE, DRONES, startGame, hAt, H, F, VAL, updateProps, setupQuality, SETTINGS, buy: (id) => { const n = NODE[id]; GAME.cut += n.costs[GAME.up[id] || 0] || 0; buy(n, document.body); }, selectTool, VM, queueAdd, composer: () => composer, toast };
+// ===================== THIRD-PERSON CAMERA + LOCAL AVATAR =====================
+const CAM = { mode: 0 }; // 0 first person, 1 behind, 2 front
+const EYE = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+let localAv = null;
+function updateEye() { EYE.p.set(P.pos.x, P.camY, P.pos.z); EYE.q.setFromEuler(new THREE.Euler(P.pitch, P.yaw, 0, 'YXZ')); }
+function toggleCam() {
+  CAM.mode = (CAM.mode + 1) % 3; if (CAM.mode && !CHAR.src) loadCharacter();
+  toast(['First-person view', 'Third person: behind', 'Third person: front'][CAM.mode]); const b = $('btnCam'); if (b) b.textContent = 'CAMERA: ' + ['FIRST PERSON', 'THIRD PERSON', 'FRONT VIEW'][CAM.mode];
+}
+function localState() {
+  return { x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: P.yaw, pitch: P.pitch, tool: P.tool, actN: P.actN || 0, using: P.using ? 1 : 0, carry: P.carry > 0.5 ? 1 : 0, air: P.ground ? 0 : 1, sprint: keys.ShiftLeft ? 1 : 0 };
+}
+function stepAct(av, st, dt) { // turn action counters into a 0..1 swing
+  if (av.lastActN === undefined) av.lastActN = st.actN;
+  if (st.actN !== av.lastActN) { av.lastActN = st.actN; av.actT = 0; }
+  const tool = TOOLS.find(t => t.id === st.tool) || TOOLS[0]; const dur = Math.max(0.28, tool.int * 0.95);
+  if (av.actT !== undefined && av.actT < dur) { av.actT += dt; st.act = Math.min(0.999, av.actT / dur); } else st.act = 0;
+  return st;
+}
+function updateLocalAvatar(dt) {
+  const show = CAM.mode > 0 && GAME.mode === 'play';
+  if (show && !localAv && CHAR.src) { localAv = makeAvatar(null); world.add(localAv.root); }
+  if (localAv) localAv.root.visible = show;
+  if (!show || !localAv) return;
+  animateAvatar(localAv, stepAct(localAv, localState(), dt), dt);
+}
+function applyCamera() {
+  updateEye();
+  if (CAM.mode === 0 || GAME.mode !== 'play') { VM.root.visible = GAME.mode === 'play'; return; }
+  VM.root.visible = false;
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(EYE.q), r = new THREE.Vector3(1, 0, 0).applyQuaternion(EYE.q);
+  let c;
+  if (CAM.mode === 1) c = EYE.p.clone().addScaledVector(f, -3.4).addScaledVector(r, 0.55).add(new THREE.Vector3(0, 0.35, 0));
+  else c = EYE.p.clone().addScaledVector(f, 2.8).add(new THREE.Vector3(0, 0.1, 0));
+  const g = groundAt(c.x, c.z); if (c.y < g + 0.4) c.y = g + 0.4;
+  if (Math.hypot(c.x, c.z) > RIM_R - 1.2) { const k = (RIM_R - 1.2) / Math.hypot(c.x, c.z); c.x *= k; c.z *= k; }
+  camera.position.copy(c);
+  if (CAM.mode === 1) camera.lookAt(EYE.p.clone().addScaledVector(f, 6)); else camera.lookAt(EYE.p.clone().add(new THREE.Vector3(0, -0.15, 0)));
+}
+function handWorld(out) {
+  if (CAM.mode > 0 && localAv && localAv.root.visible) return localAv.rig.b.RightHand.getWorldPosition(out);
+  return out.copy(HAND_LOCAL).applyMatrix4(camera.matrixWorld);
+}
+
+// ===================== CO-OP (same system as Every Last Snowflake) =====================
+const COOP = { room: null, role: null, ch: null, sub: false, peer: null, peerName: '', joined: false, seen: 0, invited: {}, parts: null, av: null, avSt: null, au: null };
+let CL = null, SO = null; // HLCloud, HLSocial
+const GAME_ID = 'one-trillion';
+const onlineOk = () => /^https?:$/.test(location.protocol) && !/claude/i.test(location.hostname) && !window.__TEST_NOCOOP__;
+const cUid = () => CL && CL.user() && CL.user().id;
+const myName = () => (SO && SO.username && SO.username()) || ((CL && CL.user() && CL.user().email) || 'Player').split('@')[0];
+const coopActive = () => !!(COOP.ch && COOP.sub && COOP.peer && (COOP.role === 'host' || COOP.joined));
+const isGuest = () => COOP.role === 'guest' && COOP.joined;
+function rid() { const a = new Uint8Array(12); try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < 12; i++) a[i] = Math.random() * 256; } return [...a].map(b => ('0' + b.toString(16)).slice(-2)).join(''); }
+function openCh(room) {
+  closeCh(); const sb = CL && CL.sb && CL.sb(); if (!sb || !sb.channel) return false; COOP.room = room;
+  COOP.ch = sb.channel('ot-room-' + room, { config: { broadcast: { self: false } } });
+  COOP.ch.on('broadcast', { event: 'm' }, m => { try { onMsg((m && m.payload) || {}); } catch (e) { console.error('coop', e); } });
+  COOP.ch.subscribe(st => { if (st === 'SUBSCRIBED') { COOP.sub = true; if (COOP.role === 'guest') hello(); } });
+  return true;
+}
+function closeCh() { try { const sb = CL && CL.sb && CL.sb(); if (COOP.ch && sb) sb.removeChannel(COOP.ch); } catch (e) { } COOP.ch = null; COOP.sub = false; }
+function send(p) { if (!COOP.ch || !COOP.sub) return; p.f = cUid(); try { COOP.ch.send({ type: 'broadcast', event: 'm', payload: p }); } catch (e) { } }
+let helloT = 0, helloN = 0;
+function hello() { clearInterval(helloT); helloN = 0; const go = () => { if (COOP.joined || COOP.role !== 'guest') return clearInterval(helloT); if (++helloN > 10) { clearInterval(helloT); joinStatus('Couldn’t reach the host. They may have left the game.', false); return; } send({ t: 'hello', n: myName() }); }; go(); helloT = setInterval(go, 2000); }
+// ---- heightfield packing ----
+const qH = v => Math.max(0, Math.min(65535, Math.round((H[v] + 50) * 1000)));
+async function packH() {
+  const q = new Uint16Array(NV * NV); for (let v = 0; v < q.length; v++) q[v] = qH(v);
+  let bytes = new Uint8Array(q.buffer), z = 0;
+  try { if (window.CompressionStream) { bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); z = 1; } } catch (e) { bytes = new Uint8Array(q.buffer); z = 0; }
+  return { z, d: b64(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)) };
+}
+async function unpackH(o) {
+  let bytes = new Uint8Array(unb64(o.d));
+  if (o.z) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const q = new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
+  for (let v = 0; v < H.length; v++) { if (!INSIDE[v]) continue; let h = q[v] / 1000 - 50; if (h < F[v] + 0.002) h = F[v]; H[v] = h; }
+}
+const lastQ = new Uint16Array(NV * NV);
+function baseH() { for (let v = 0; v < lastQ.length; v++) lastQ[v] = qH(v); }
+// ---- snapshot ----
+let lastCut = 0, lastCounted = 0, lastUp = {}, lastTaken = new Set();
+function baseState() { lastCut = GAME.cut; lastCounted = GAME.counted; lastUp = { ...GAME.up }; lastTaken = new Set(VAL.map((v, i) => v.taken ? i : -1).filter(i => i >= 0)); baseH(); }
+async function sendSnap() {
+  const o = { up: GAME.up, cut: GAME.cut, counted: GAME.counted, deepest: GAME.deepest, disc: GAME.disc, ended: GAME.ended, rem: [STATS.removedUnits, STATS.removedValue], val: VAL.map(v => [v.taken ? 2 : v.found ? 1 : 0, +v.y.toFixed(3)]), pos: [P.pos.x, P.pos.y, P.pos.z, P.yaw], H: await packH() };
+  const s = JSON.stringify(o), id = rid().slice(0, 8), N = 60000, n = Math.ceil(s.length / N);
+  for (let k = 0; k < n; k++) send({ t: 'sp', id, k, n, d: s.slice(k * N, (k + 1) * N), hn: myName() });
+  baseState();
+}
+async function applySnap(o) {
+  Object.assign(GAME, { up: o.up, cut: o.cut, counted: o.counted, deepest: o.deepest, disc: o.disc || [true], ended: !!o.ended, tut: 3 });
+  STATS.removedUnits = o.rem[0]; STATS.removedValue = o.rem[1];
+  await unpackH(o.H);
+  o.val.forEach(([s, y], i) => { const v = VAL[i]; if (!v) return; v.y = y; v.taken = s === 2; v.found = s >= 1; v.model.visible = s === 1; });
+  P.pos.set(o.pos[0] + 1.6, o.pos[1], o.pos[2] + 1.0); P.yaw = o.pos[3]; P.camY = P.pos.y + 1.68; P.carry = 0; P.carryVal = 0; P.tool = 'hands'; GAME.queueU = GAME.queueV = 0;
+  recompute(); markDirty(0, 0, GRID, GRID); flushHeightfield(); applyUpgradeVisuals(); refreshDepthStack(); buildHotbar(); baseState();
+}
+// ---- messages ----
+function onMsg(p) {
+  if (p.f && p.f === cUid()) return;
+  if (p.t === 'hello') { if (COOP.role !== 'host') return; if (COOP.peer && COOP.peer !== p.f) return; const first = !COOP.peer; COOP.peer = p.f; COOP.peerName = p.n || 'Friend'; COOP.seen = Date.now(); sendSnap(); if (first) toast(COOP.peerName + ' joined your vault', 'good'); paintBadge(); return; }
+  if (p.t === 'sp' && COOP.role === 'guest' && !COOP.joined) {
+    if (!COOP.parts || COOP.parts.id !== p.id) COOP.parts = { id: p.id, n: p.n, got: 0, d: [] };
+    if (COOP.parts.d[p.k] === undefined) { COOP.parts.d[p.k] = p.d; COOP.parts.got++; }
+    if (COOP.parts.got === COOP.parts.n) { COOP.snap = JSON.parse(COOP.parts.d.join('')); COOP.parts = null; COOP.peer = p.f; COOP.peerName = p.hn || 'Host'; joinReady(); }
+    return;
+  }
+  if (!COOP.peer || p.f !== COOP.peer) return; COOP.seen = Date.now();
+  if (p.t === 'p') { COOP.avSt = p; showPeer(); }
+  else if (p.t === 'h') { const c = p.c || []; let i0 = 1e9, j0 = 1e9, i1 = -1, j1 = -1;
+    for (let k = 0; k + 1 < c.length; k += 2) { const v = c[k]; if (v < 0 || v >= H.length || !INSIDE[v]) continue; let h = c[k + 1] / 1000 - 50; if (h < F[v] + 0.002) h = F[v];
+      if (h < H[v]) { H[v] = h; const vi = v % NV, vj = (v / NV) | 0; i0 = Math.min(i0, vi); i1 = Math.max(i1, vi); j0 = Math.min(j0, vj); j1 = Math.max(j1, vj); } lastQ[v] = qH(v); }
+    if (i1 >= 0) markDirty(i0, j0, i1, j1); }
+  else if (p.t === 'st') { let ch = false, msg = '';
+    if (p.dc) { GAME.cut = Math.max(0, GAME.cut + p.dc); lastCut = GAME.cut; }
+    if (p.dn) { GAME.counted = Math.min(TOTAL_TARGET, GAME.counted + p.dn); lastCounted = GAME.counted; }
+    for (const [k, l] of Object.entries(p.lv || {})) if ((GAME.up[k] || 0) < l) { GAME.up[k] = l; lastUp[k] = l; ch = true; if (!p.full) msg = `${COOP.peerName} bought ${NODE[k] ? NODE[k].name : 'an upgrade'}: you have it too`; }
+    for (const i of p.vt || []) { const v = VAL[i]; if (v && !v.taken) { v.taken = true; v.model.visible = false; v.ghost.visible = false; lastTaken.add(i); } }
+    if (p.deep !== undefined && p.deep > GAME.deepest) { GAME.deepest = p.deep; onNewLayer(p.deep); }
+    if (ch) { recompute(); applyUpgradeVisuals(); buildHotbar(); if (UI.shopOpen) renderTree(false); }
+    if (msg) toast(msg, 'good'); }
+  else if (p.t === 'sync' && COOP.role === 'guest') { GAME.cut = p.cut; GAME.counted = p.counted; lastCut = p.cut; lastCounted = p.counted; }
+  else if (p.t === 'au') COOP.au = p;
+  else if (p.t === 'bye') peerLeft();
+}
+function peerLeft() {
+  const n = COOP.peerName;
+  if (COOP.role === 'host') { COOP.peer = null; COOP.peerName = ''; hidePeer(); paintBadge(); toast(n + ' left your vault'); }
+  else { leaveCoop(false); toast('The host left the game'); setTimeout(() => { UI.noSave = true; location.href = location.pathname; }, 2500); }
+}
+// ---- periodic sync ----
+let fullT = 0;
+setInterval(() => {
+  if (!coopActive()) return;
+  const c = []; for (let v = 0; v < H.length; v++) { if (!INSIDE[v]) continue; const q = qH(v); if (q < lastQ[v] - 1) { c.push(v, q); lastQ[v] = q; if (c.length >= 8000) break; } else if (q > lastQ[v]) lastQ[v] = q; }
+  if (c.length) send({ t: 'h', c });
+  const st = {}; let any = false;
+  const dc = GAME.cut - lastCut; if (Math.abs(dc) > 1e-6) { st.dc = dc; lastCut = GAME.cut; any = true; }
+  const dn = GAME.counted - lastCounted; if (Math.abs(dn) > 1e-6) { st.dn = dn; lastCounted = GAME.counted; any = true; }
+  const lv = {}; let hl = false; for (const [k, l] of Object.entries(GAME.up)) { if (l > (lastUp[k] || 0)) { lv[k] = l; hl = true; } lastUp[k] = l; } if (hl) { st.lv = lv; any = true; }
+  const vt = []; VAL.forEach((v, i) => { if (v.taken && !lastTaken.has(i)) { vt.push(i); lastTaken.add(i); } }); if (vt.length) { st.vt = vt; any = true; }
+  st.deep = GAME.deepest;
+  if (COOP.role === 'host' && Date.now() - fullT > 10000) { fullT = Date.now(); st.lv = { ...GAME.up }; st.full = 1; any = true; send({ t: 'sync', cut: GAME.cut, counted: GAME.counted }); }
+  if (any) send({ t: 'st', ...st });
+  if (Date.now() - COOP.seen > 15000) peerLeft();
+}, 250);
+setInterval(() => {
+  if (!coopActive() || GAME.mode !== 'play') return;
+  const s = localState(); send({ t: 'p', x: +s.x.toFixed(2), y: +s.y.toFixed(2), z: +s.z.toFixed(2), yaw: +s.yaw.toFixed(2), pitch: +s.pitch.toFixed(2), tool: s.tool, actN: s.actN, using: s.using, carry: s.carry, air: s.air, sprint: s.sprint });
+  if (COOP.role === 'host' && (DRONES.length || CRANE.built)) send({ t: 'au', d: DRONES.flatMap(d => [+d.g.position.x.toFixed(2), +d.g.position.y.toFixed(2), +d.g.position.z.toFixed(2)]), c: CRANE.built ? [+CRANE.ang.toFixed(3), +CRANE.rad.toFixed(2), +CRANE.drop.toFixed(2), +CRANE.open.toFixed(2)] : null });
+}, 100);
+// guest: drones and crane are driven by the host
+function guestAutomation(dt, t) {
+  const st = GAME.st; ensureDrones(st.drones); const a = COOP.au;
+  DRONES.forEach((d, i) => { d.rotors.forEach(r => r.rotation.y += dt * 40); if (a && a.d && a.d.length >= i * 3 + 3) { _v1.set(a.d[i * 3], a.d[i * 3 + 1], a.d[i * 3 + 2]); d.g.position.lerp(_v1, 1 - Math.exp(-dt * 8)); } });
+  if (st.craneTier) { buildCrane(); if (a && a.c) { const C = CRANE; C.ang += Math.atan2(Math.sin(a.c[0] - C.ang), Math.cos(a.c[0] - C.ang)) * (1 - Math.exp(-dt * 8)); C.rad += (a.c[1] - C.rad) * (1 - Math.exp(-dt * 8)); C.drop += (a.c[2] - C.drop) * (1 - Math.exp(-dt * 8)); C.open += (a.c[3] - C.open) * (1 - Math.exp(-dt * 8));
+    C.bridge.rotation.y = -C.ang; C.trolley.position.x = C.rad; C.grab.position.y = -C.drop; C.cable.scale.y = Math.max(0.01, C.drop + 0.3); C.cable.position.y = -C.drop / 2 + 0.3; C.shells.forEach(s => s.piv.rotation.x = s.s * (0.08 + C.open * 0.7)); } }
+}
+// ---- peer avatar ----
+function showPeer() { if (!CHAR.src) { loadCharacter(showPeer); return; } if (!COOP.av || COOP.av.nm !== COOP.peerName) { if (COOP.av) world.remove(COOP.av.root); COOP.av = makeAvatar(COOP.peerName || 'Friend'); COOP.av.nm = COOP.peerName; world.add(COOP.av.root); COOP.av.cur = null; } COOP.av.root.visible = true; }
+function hidePeer() { if (COOP.av) COOP.av.root.visible = false; COOP.avSt = null; }
+function updatePeer(dt) {
+  const av = COOP.av, p = COOP.avSt; if (!av || !p || !av.root.visible) return;
+  if (!av.cur) av.cur = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
+  const k = 1 - Math.exp(-dt * 10); av.cur.x += (p.x - av.cur.x) * k; av.cur.y += (p.y - av.cur.y) * k; av.cur.z += (p.z - av.cur.z) * k; av.cur.yaw += Math.atan2(Math.sin(p.yaw - av.cur.yaw), Math.cos(p.yaw - av.cur.yaw)) * k;
+  animateAvatar(av, stepAct(av, { x: av.cur.x, y: av.cur.y, z: av.cur.z, yaw: av.cur.yaw, pitch: p.pitch, tool: p.tool, actN: p.actN, using: p.using, carry: p.carry, air: p.air, sprint: p.sprint }, dt), dt);
+}
+// ---- badge ----
+const badge = document.createElement('div'); badge.id = 'coBadge'; document.body.appendChild(badge);
+function paintBadge() { if (COOP.peer) { badge.textContent = 'CO-OP · ' + COOP.peerName; badge.style.display = ''; } else if (COOP.role === 'host') { badge.textContent = 'CO-OP · WAITING FOR A FRIEND'; badge.style.display = ''; } else badge.style.display = 'none'; }
+function leaveCoop(notify) { if (notify !== false) send({ t: 'bye' }); clearInterval(helloT); closeCh(); Object.assign(COOP, { room: null, role: null, peer: null, peerName: '', joined: false, snap: null, invited: {} }); hidePeer(); paintBadge(); joinClose(); }
+addEventListener('pagehide', () => { if (COOP.role) send({ t: 'bye' }); });
+// ---- host panel ----
+function coopPanel() {
+  if (!onlineOk() || !CL || !CL.available()) { toast('Online play is only available on the Happy Labs site', 'warn'); return; }
+  if (!cUid()) { CL.openAuth(); return; }
+  if (!SO || !SO.username()) { if (SO && SO.promptUsername) SO.promptUsername(); else toast('Loading… try again in a moment'); return; }
+  CL.modal((card, close, el) => {
+    card.appendChild(el('h2', null, 'Play with a friend'));
+    if (COOP.role === 'guest') { card.appendChild(el('p', null, `You are in ${COOP.peerName}’s vault. Cash, tools and upgrades are shared, and progress saves to their game.`)); const lb = el('button', 'hlc-go', 'Leave co-op'); lb.type = 'button'; lb.onclick = () => { leaveCoop(true); close(); UI.noSave = true; location.href = location.pathname; }; card.appendChild(lb); const c0 = el('button', 'hlc-ghost', 'Close'); c0.type = 'button'; c0.onclick = close; card.appendChild(c0); return; }
+    card.appendChild(el('p', null, COOP.peer ? `Playing with ${COOP.peerName}. You share one wallet, and every tool and upgrade either of you buys is unlocked for both. Progress saves to your vault.` : 'Invite a friend. They get a notification on Happy Labs and can join your vault. You share one wallet, and every tool and upgrade either of you buys is unlocked for both.'));
+    const fr = (SO.friends && SO.friends()) || [];
+    if (!fr.length) card.appendChild(el('p', null, 'You have no friends yet. Add one from the friends icon on the Happy Labs home page.'));
+    fr.forEach(f => {
+      const r = el('div', 'hls-row'), t = el('div', 'hls-t'); t.appendChild(el('b', null, f.username)); r.appendChild(t);
+      const b = el('button', 'hls-btn hls-pri', COOP.invited[f.userId] ? 'Invited ✓' : 'Invite'); b.type = 'button';
+      b.onclick = () => { if (!COOP.room) { COOP.role = 'host'; COOP.peer = null; if (!openCh(rid())) { COOP.role = null; toast('Could not open a co-op room', 'warn'); return; } }
+        b.disabled = true; b.textContent = 'Inviting…'; SO.inviteFriend(f.userId, GAME_ID, COOP.room).then(res => { if (res && res.error) { b.disabled = false; b.textContent = 'Invite'; toast('Could not invite: ' + res.error, 'warn'); } else { COOP.invited[f.userId] = 1; b.textContent = 'Invited ✓'; paintBadge(); } }); };
+      r.appendChild(b); card.appendChild(r);
+    });
+    if (COOP.role === 'host') { card.appendChild(el('p', null, COOP.peer ? '' : 'Waiting for them to join. Keep this game open.')); const lv = el('button', 'hlc-ghost', COOP.peer ? 'End co-op' : 'Cancel invites'); lv.type = 'button'; lv.onclick = () => { leaveCoop(true); close(); }; card.appendChild(lv); }
+    const c1 = el('button', 'hlc-ghost', 'Close'); c1.type = 'button'; c1.onclick = close; card.appendChild(c1);
+  });
+}
+// ---- join overlay ----
+function joinStatus(m, wait) { $('coJoin').classList.remove('hidden'); $('coJt').textContent = wait ? 'JOINING…' : 'CAN’T JOIN'; $('coJm').textContent = m; $('coJg').classList.add('hidden'); }
+function joinReady() { $('coJoin').classList.remove('hidden'); $('coJt').textContent = `JOIN ${COOP.peerName.toUpperCase()}’S VAULT`; $('coJm').textContent = `You will share one wallet. Every tool and upgrade either of you buys is unlocked for both. Progress saves to ${COOP.peerName}’s game.`; $('coJg').classList.remove('hidden'); }
+function joinClose() { $('coJoin').classList.add('hidden'); }
+$('coJc').onclick = () => { leaveCoop(true); joinClose(); };
+$('coJg').onclick = async () => { const s = COOP.snap; if (!s) return; $('coJg').disabled = true; try { await applySnap(s); } catch (e) { console.error(e); joinStatus('Could not load the host’s vault.', false); return; } COOP.joined = true; COOP.seen = Date.now(); joinClose(); startGame(false, true); paintBadge(); toast(`Joined ${COOP.peerName}’s vault. Cash and upgrades are shared.`, 'good'); };
+// ---- boot: accounts, social, join link ----
+function whenCloud(cb, n = 0) { if (window.HLCloud && window.HLCloud.available) { CL = window.HLCloud; cb(); } else if (n < 80) setTimeout(() => whenCloud(cb, n + 1), 250); }
+if (onlineOk()) {
+  if (!window.HLCloud) { const s = document.createElement('script'); s.src = '/cloud.js'; document.head.appendChild(s); }
+  whenCloud(() => {
+    $('btnCoop').classList.remove('hidden');
+    window.HLSocialQuiet = true; SO = window.HLSocial || null; if (!SO) { const s2 = document.createElement('script'); s2.src = '/social.js'; s2.onload = () => { SO = window.HLSocial; }; document.head.appendChild(s2); }
+    setInterval(() => { try { if (SO && SO.setActivity) SO.setActivity(GAME.mode === 'play' ? GAME_ID : 'online'); } catch (e) { } }, 3000);
+    let q = null; try { q = new URLSearchParams(location.search).get('join'); } catch (e) { }
+    if (q && /^[A-Za-z0-9_-]{8,64}$/.test(q)) {
+      try { history.replaceState(null, '', location.pathname); } catch (e) { }
+      const go = () => { if (!cUid()) return false; COOP.role = 'guest'; COOP.invited = {}; joinStatus('Connecting to your friend’s vault…', true); if (!openCh(q)) joinStatus('Could not connect.', false); return true; };
+      CL.init().then(() => { if (!go()) { joinStatus('Sign in to join your friend’s vault.', true); CL.openAuth(); let un = 0; CL.onChange(u => { if (u && !un) { un = 1; try { CL.closeModal(); } catch (e) { } go(); } }); } });
+    }
+  });
+}
+$('btnCoop').onclick = () => coopPanel();
+$('btnCam').onclick = () => toggleCam();
+
+if (window.__TEST__) Object.assign(window.__G, { COOP, openCh, coopActive, isGuest, CAM, toggleCam, get localAv() { return localAv; } });
 </script>
 </body></html>

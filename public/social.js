@@ -160,8 +160,9 @@
       if (tab === 'notes') {
         if (!count()) body.appendChild(el('p', 'hls-empty', 'Nothing new. Friend requests and game invites show up here.'));
         invites.forEach(function (i) {
-          body.appendChild(row(nameOf(i.from) + ' invited you to play', 'Last Snowflake · ' + ago(i.at), [
-            ['Join game', function () { answerInvite(i.id, 'accepted').then(function () { location.href = '/last-snowflake/?join=' + encodeURIComponent(i.room) + '&host=' + encodeURIComponent(i.from); }); }, 'hls-btn hls-pri'],
+          var GN = { 'last-snowflake': 'Last Snowflake', 'one-trillion': 'One Trillion' }, gid = /^[a-z0-9-]{2,40}$/.test(i.game || '') ? i.game : 'last-snowflake';
+          body.appendChild(row(nameOf(i.from) + ' invited you to play', (GN[gid] || gid) + ' · ' + ago(i.at), [
+            ['Join game', function () { answerInvite(i.id, 'accepted').then(function () { location.href = '/' + gid + '/?join=' + encodeURIComponent(i.room) + '&host=' + encodeURIComponent(i.from); }); }, 'hls-btn hls-pri'],
             ['Decline', function () { answerInvite(i.id, 'declined'); }]]));
         });
         reqIn.forEach(function (f) {
