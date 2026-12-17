@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Happy Labs games</title>
-<meta name="description" content="Happy Labs makes original browser games. Play Every Last Snowflake, an incremental game about shovelling and burning a snowed-in town."><meta name="claude:search" content="Happy Labs is a dark, minimal games hub for original browser games. It features Last Snowflake, a first-person incremental game about shovelling and burning a snowed-in town, with a snowy banner, a Play Now button and a list of more games in development. Similar to an indie game portal or game launcher homepage.">
+<meta name="description" content="Happy Labs makes original browser games. Play Every Last Snowflake, an incremental game about shovelling and burning a snowed-in town."><meta name="claude:search" content="Happy Labs is a dark, minimal games hub for original browser games. It features Last Snowflake, a first-person incremental game about shovelling and burning a snowed-in town, plus One Trillion, a vault-digging money game, with a snowy banner, a Play Now button and a list of more games in development. Similar to an indie game portal or game launcher homepage.">
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -242,6 +242,7 @@ footer .fb img{width:24px;height:24px}
 // status: "live" needs an href; "dev" shows an In development pill.
 var GAMES=[
   {id:"last-snowflake",title:"Every Last Snowflake",genre:"Incremental",players:"Single-player",status:"live",href:"last-snowflake/",thumb:"scene"},
+  {id:"one-trillion",title:"One Trillion",genre:"Incremental",players:"Single-player",status:"live",href:"one-trillion/",img:"one-trillion-thumb.jpg"},
   {id:"casino-streamer",title:"Casino Streamer Simulator",genre:"Simulation",players:"Single-player",status:"dev",color:"#ff4d7e",letter:"C"},
   {id:"craftvale-slots",title:"Craftvale Slots",genre:"Slots",players:"Single-player",status:"dev",color:"#5ad1a0",letter:"V"}
 ];
@@ -252,7 +253,8 @@ function $(id){return document.getElementById(id)}
     var live=g.status==='live';
     var li=document.createElement('li'),row=document.createElement('div');row.className='row';
     var th=document.createElement('div');
-    if(g.thumb){th.className='thumb';th.innerHTML='<svg viewBox="560 140 900 506" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#'+g.thumb+'"/></svg>'}
+    if(g.img){th.className='thumb';var im=document.createElement('img');im.src=g.img;im.alt='';im.loading='lazy';im.style.cssText='width:100%;height:100%;object-fit:cover;display:block';th.appendChild(im)}
+    else if(g.thumb){th.className='thumb';th.innerHTML='<svg viewBox="560 140 900 506" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#'+g.thumb+'"/></svg>'}
     else{th.className='thumb ph';th.style.background='linear-gradient(135deg,'+g.color+',#1b1c1f)';th.textContent=g.letter}
     var mid=document.createElement('div');
     mid.innerHTML='<h3></h3><p class="tags"><b></b> · <span></span></p>';
