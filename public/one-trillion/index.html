@@ -309,7 +309,10 @@ function vnoise(x, y) {
 function fbm(x, y) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < 4; i++) { s += a * vnoise(x * f, y * f); f *= 2.03; a *= 0.5; } return s; }
 
 function rampT(theta) { let t = (theta - RAMP_START) / (Math.PI * 2); t -= Math.floor(t); return t; }
-function rampY(theta) { return -DEPTH * rampT(theta); }
+// flat landing at the top, then a gentle ease into the slope
+const RAMP_LAND = 0.028, RAMP_EASE = 0.035;
+function rampAt(t) { if (t <= RAMP_LAND) return 0; const u = (t - RAMP_LAND) / (1 - RAMP_LAND); const g = u < RAMP_EASE ? u * u / (2 * RAMP_EASE) : u - RAMP_EASE / 2; return -DEPTH * g / (1 - RAMP_EASE / 2); }
+function rampY(theta) { return rampAt(rampT(theta)); }
 function floorAt(x, z) {
   const r = Math.hypot(x, z);
   if (r >= RAMP_IN) return rampY(Math.atan2(z, x));
@@ -896,7 +899,7 @@ class HelixCurve extends THREE.Curve { constructor(r, a0, a1, yf, dy = 0) { supe
   getPoint(t, o = new THREE.Vector3()) { const a = this.a0 + (this.a1 - this.a0) * t; return o.set(Math.cos(a) * this.r, this.yf(a) + this.dy, Math.sin(a) * this.r); } }
 class ArcCurve extends THREE.Curve { constructor(r, a0, a1, y) { super(); this.r = r; this.a0 = a0; this.a1 = a1; this.y = y; }
   getPoint(t, o = new THREE.Vector3()) { const a = this.a0 + (this.a1 - this.a0) * t; return o.set(Math.cos(a) * this.r, this.y, Math.sin(a) * this.r); } }
-const RIM_GAP = [RAMP_START + 0.02, RAMP_START + 0.2];
+const RIM_GAP = [RAMP_START + 0.006, RAMP_START + RAMP_LAND * Math.PI * 2 - 0.006];
 function inGap(theta) { let t = theta - RIM_GAP[0]; t -= Math.floor(t / (Math.PI * 2)) * Math.PI * 2; return t < RIM_GAP[1] - RIM_GAP[0]; }
 const OBST = []; // {x,z,r} circles or {box:[x0,z0,x1,z1]}
 const LAMP_LIGHTS = [];
@@ -905,7 +908,7 @@ function buildWorld() {
   const hf = new THREE.Mesh(hfGeo, makePileMaterial()); hf.receiveShadow = true; hf.castShadow = true; world.add(hf);
   // wall bands per layer
   for (let L = 0; L < 6; L++) {
-    const top = L === 0 ? 0.3 : LAYER_TOPS[L], bot = LAYER_TOPS[L + 1], h = top - bot;
+    const top = L === 0 ? 0.0 : LAYER_TOPS[L], bot = LAYER_TOPS[L + 1], h = top - bot;
     const g = new THREE.CylinderGeometry(PIT_R + 0.02, PIT_R + 0.02, h, 160, Math.max(1, Math.round(h / 4)), true);
     const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * (Math.PI * 2 * PIT_R / 8), uv.getY(k) * h / 8);
     const m = new THREE.Mesh(g, M.walls[L]); m.position.y = bot + h / 2; m.receiveShadow = true; world.add(m);
@@ -932,7 +935,7 @@ function buildWorld() {
   {
     const S = 360, a0 = RAMP_START, pos = [], uv = [], idx = [], wpos = [], wuv = [], widx = [];
     for (let k = 0; k <= S; k++) {
-      const t = k / S, a = a0 + t * Math.PI * 2 - 1e-4 * (k === S), y = -DEPTH * t - 0.02;
+      const t = k / S, a = a0 + t * Math.PI * 2 - 1e-4 * (k === S), y = rampAt(t) - 0.02;
       const c = Math.cos(a), s = Math.sin(a);
       pos.push(c * RAMP_IN, y, s * RAMP_IN, c * (PIT_R + 0.05), y, s * (PIT_R + 0.05));
       const along = t * Math.PI * 2 * (RAMP_IN + 2) / 4; uv.push(0, along, (PIT_R - RAMP_IN) / 4 * 0.9 + 0.1, along);
@@ -951,15 +954,15 @@ function buildWorld() {
     em.position.set(c * (RAMP_IN + PIT_R) / 2, -DEPTH / 2, s * (RAMP_IN + PIT_R) / 2); em.rotation.y = -a0; em.material = M.rampWall; world.add(em);
     // railing on inner edge
     const yf = a => rampY(a) ;
-    const curveTop = new HelixCurve(RAMP_IN + 0.12, a0 + 0.01, a0 + Math.PI * 2 - 0.01, a => -DEPTH * ((a - a0) / (Math.PI * 2)), 1.05);
-    const curveMid = new HelixCurve(RAMP_IN + 0.12, a0 + 0.01, a0 + Math.PI * 2 - 0.01, a => -DEPTH * ((a - a0) / (Math.PI * 2)), 0.55);
+    const curveTop = new HelixCurve(RAMP_IN + 0.12, a0 + 0.01, a0 + Math.PI * 2 - 0.01, a => rampAt((a - a0) / (Math.PI * 2)), 1.05);
+    const curveMid = new HelixCurve(RAMP_IN + 0.12, a0 + 0.01, a0 + Math.PI * 2 - 0.01, a => rampAt((a - a0) / (Math.PI * 2)), 0.55);
     world.add(railTube(curveTop, 0.04, 900), railTube(curveMid, 0.025, 900));
     const nPost = 70; const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8), M.rail, nPost); const dm = new THREE.Object3D();
-    for (let k = 0; k < nPost; k++) { const t = (k + 0.5) / nPost, a = a0 + t * Math.PI * 2; dm.position.set(Math.cos(a) * (RAMP_IN + 0.12), -DEPTH * t + 0.53, Math.sin(a) * (RAMP_IN + 0.12)); dm.updateMatrix(); post.setMatrixAt(k, dm.matrix); }
+    for (let k = 0; k < nPost; k++) { const t = (k + 0.5) / nPost, a = a0 + t * Math.PI * 2; dm.position.set(Math.cos(a) * (RAMP_IN + 0.12), rampAt(t) + 0.53, Math.sin(a) * (RAMP_IN + 0.12)); dm.updateMatrix(); post.setMatrixAt(k, dm.matrix); }
     post.castShadow = true; world.add(post);
     // ramp lamps on wall
     const nL = 24; const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.12, 0.12), M.lamp, nL);
-    for (let k = 0; k < nL; k++) { const t = (k + 0.5) / nL, a = a0 + t * Math.PI * 2, y = -DEPTH * t + 2.2; dm.position.set(Math.cos(a) * (PIT_R - 0.1), y, Math.sin(a) * (PIT_R - 0.1)); dm.rotation.y = -a + Math.PI / 2; dm.scale.setScalar(y > -0.3 ? 0 : 1); dm.updateMatrix(); lamps.setMatrixAt(k, dm.matrix); }
+    for (let k = 0; k < nL; k++) { const t = (k + 0.5) / nL, a = a0 + t * Math.PI * 2, y = rampAt(t) + 2.2; dm.position.set(Math.cos(a) * (PIT_R - 0.1), y, Math.sin(a) * (PIT_R - 0.1)); dm.rotation.y = -a + Math.PI / 2; dm.scale.setScalar(y > -0.3 ? 0 : 1); dm.updateMatrix(); lamps.setMatrixAt(k, dm.matrix); }
     world.add(lamps);
   }
   // rim floor
@@ -967,8 +970,13 @@ function buildWorld() {
   { const uv = rim.geometry.attributes.uv, p = rim.geometry.attributes.position; for (let k = 0; k < uv.count; k++) uv.setXY(k, p.getX(k) / 4, p.getY(k) / 4); M.floor.map.repeat.set(1, 1); M.floor.normalMap.repeat.set(1, 1); }
   rim.rotation.x = -Math.PI / 2; rim.receiveShadow = true; world.add(rim);
   // curb + safety line
-  const curb = new THREE.Mesh(new THREE.CylinderGeometry(PIT_R + 0.18, PIT_R + 0.18, 0.18, 160, 1, true), M.yellow); curb.position.y = 0.09; curb.material.side = THREE.DoubleSide; world.add(curb);
-  const curbTop = new THREE.Mesh(new THREE.RingGeometry(PIT_R, PIT_R + 0.18, 160), M.yellow); curbTop.rotation.x = -Math.PI / 2; curbTop.position.y = 0.18; world.add(curbTop);
+  const gapW = RIM_GAP[1] - RIM_GAP[0];
+  const curb = new THREE.Mesh(new THREE.CylinderGeometry(PIT_R + 0.18, PIT_R + 0.18, 0.18, 160, 1, true, Math.PI / 2 - (RIM_GAP[0] + Math.PI * 2), Math.PI * 2 - gapW), M.yellow); curb.position.y = 0.09; curb.material.side = THREE.DoubleSide; world.add(curb);
+  const curbTop = new THREE.Mesh(new THREE.RingGeometry(PIT_R, PIT_R + 0.18, 160, 1, -(RIM_GAP[0] + Math.PI * 2), Math.PI * 2 - gapW), M.yellow); curbTop.rotation.x = -Math.PI / 2; curbTop.position.y = 0.18; world.add(curbTop);
+  // gate threshold plate: flush strip joining the ramp landing to the rim floor
+  { const n = 24, pos = [], idx = []; for (let k = 0; k <= n; k++) { const a = RIM_GAP[0] + gapW * k / n; pos.push(Math.cos(a) * (PIT_R - 0.6), 0.004, Math.sin(a) * (PIT_R - 0.6), Math.cos(a) * (PIT_R + 0.6), 0.004, Math.sin(a) * (PIT_R + 0.6)); if (k < n) { const b = k * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const plate = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x55595e, metalness: 0.45, roughness: 0.6, side: THREE.DoubleSide })); plate.receiveShadow = true; world.add(plate); }
   const line = new THREE.Mesh(new THREE.RingGeometry(PIT_R + 1.4, PIT_R + 1.55, 160), new THREE.MeshStandardMaterial({ color: 0xf2b21c, roughness: 0.6 })); line.rotation.x = -Math.PI / 2; line.position.y = 0.005; world.add(line);
   // rim railing (gap at ramp start)
   {
@@ -1003,7 +1011,7 @@ function buildColumns() {
 }
 // ---------- counter station, terminal, LED board ----------
 const STATION = {};
-const ANG_GATE = RAMP_START + 0.11, ANG_COUNTER = ANG_GATE + 0.2, ANG_TERMINAL = ANG_GATE - 0.17, R_STATION = 27.4;
+const ANG_GATE = (RIM_GAP[0] + RIM_GAP[1]) / 2, ANG_COUNTER = ANG_GATE + 0.2, ANG_TERMINAL = ANG_GATE - 0.17, R_STATION = 27.4;
 const COL_STEP = Math.PI * 2 / 16, ANG_BOARD = Math.round(ANG_GATE / COL_STEP) * COL_STEP;
 function buildCounterMachine() {
   const g = new THREE.Group();
@@ -2154,7 +2162,7 @@ function loadGame() {
   let d; try { d = JSON.parse(localStorage.getItem('ot_save') || 'null'); } catch (e) { d = null; } if (!d || d.v !== 1) return false;
   Object.assign(GAME, { up: d.up, cut: d.cut, counted: d.counted, queueU: d.qu, queueV: d.qv, deepest: d.deepest, disc: d.disc || [true], tut: d.tut || 3, ended: !!d.ended, playTime: d.pt || 0, tpAt: d.tpAt || 0 });
   P.carry = d.carry; P.carryVal = d.carryVal; P.pos.set(...d.pos); { const r = Math.hypot(P.pos.x, P.pos.z); if (r < PIT_R && r > PIT_R - 0.4) { const k = (PIT_R - 0.45) / r; P.pos.x *= k; P.pos.z *= k; P.pos.y = Math.max(P.pos.y, hAt(P.pos.x, P.pos.z)); } else if (r >= PIT_R && r < PIT_R + 0.5 && P.pos.y > -0.5) { const k = (PIT_R + 0.5) / r; P.pos.x *= k; P.pos.z *= k; P.pos.y = 0; } } P.yaw = d.yaw; P.pitch = d.pitch; P.tool = d.tool; P.camY = P.pos.y + 1.68;
-  const h = new Float32Array(unb64(d.H)); if (h.length === H.length) H.set(h);
+  const h = new Float32Array(unb64(d.H)); if (h.length === H.length) { H.set(h); for (let v = 0; v < H.length; v++) if (H[v] < F[v]) H[v] = F[v]; }
   d.val.forEach(([s, y], i) => { const v = VAL[i]; if (!v) return; v.y = y; v.taken = s === 2; v.found = s >= 1; v.model.visible = s === 1; });
   if (d.rem) { STATS.removedUnits = d.rem[0]; STATS.removedValue = d.rem[1]; }
   recompute(); markDirty(0, 0, GRID, GRID); flushHeightfield(); applyUpgradeVisuals(); return true;
@@ -2295,7 +2303,7 @@ async function init() {
   buildProps(atlas); buildValuables(); buildFx(); await step(88);
   buildViewmodel(); buildDepthStack(); setupQuality(); drawBoard(0, 0, LAYER_NAMES[0]); await step(96);
   const sign = screenCanvas(512, 200); sign.g.fillStyle = '#ff8a1f'; sign.g.fillRect(0, 0, 512, 200); sign.g.fillStyle = '#1a0d00'; sign.g.font = 'bold 92px Rajdhani, Arial'; sign.g.textAlign = 'center'; sign.g.fillText('RAMP ↓', 256, 130); sign.t.needsUpdate = true;
-  const sm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.62), new THREE.MeshBasicMaterial({ map: sign.t, toneMapped: false, side: THREE.DoubleSide })); const sa = (RIM_GAP[0] + RIM_GAP[1]) / 2; sm.position.copy(polar(PIT_R + 0.5, sa, 2.3)); sm.lookAt(polar(PIT_R + 6, sa, 2.3)); world.add(sm);
+  const sa = (RIM_GAP[0] + RIM_GAP[1]) / 2; for (const [rOff, look] of [[0.5, 6], [0.49, -6]]) { const sm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.62), new THREE.MeshBasicMaterial({ map: sign.t, toneMapped: false })); sm.position.copy(polar(PIT_R + rOff, sa, 2.3)); sm.lookAt(polar(PIT_R + look, sa, 2.3)); world.add(sm); }
   for (const a of RIM_GAP) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 12), M.darkSteel); post.position.copy(polar(PIT_R + 0.3, a, 1.3)); world.add(post); }
   // warm up shaders
   renderer.compile(scene, camera); composer.render(0.016);
