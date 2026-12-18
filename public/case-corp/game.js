@@ -34,9 +34,9 @@ const CASES = [
 ];
 const MASTERY = [25, 75, 200, 450, 900]; // opens per level (cumulative) on that case
 const UPS = [
-  { id: 'micro', n: 'Microfiber', ic: '🧽', max: 8, c: 15, g: 2.6, d: l => `Cleaning pays <b>+60%</b> (now ${money(cleanValue(l))} → ${money(cleanValue(l + 1))})` },
-  { id: 'grease', n: 'Elbow Grease', ic: '💪', max: 5, c: 40, g: 3, d: l => `Scrub time <b>${cleanTime(l).toFixed(2)}s → ${cleanTime(l + 1).toFixed(2)}s</b>` },
-  { id: 'hire', n: 'Hire Cleaner', ic: '🧑‍🔧', max: 5, c: 300, g: 4, d: l => `A cleaner scrubs <b>${hireRate(l).toFixed(1)} → ${hireRate(l + 1).toFixed(1)}</b> cases/s on their own` },
+  { id: 'micro', n: 'Microfiber', ic: '🧽', max: 8, c: 15, g: 2.6, d: l => `Cleaning pays <b>+60%</b> (now ${money(cleanValue(l))} → ${money(cleanValue(l + 1))}), for you and your cleaners` },
+  { id: 'grease', n: 'Elbow Grease', ic: '💪', max: 5, c: 40, g: 3, d: l => `Scrub time <b>${cleanTime(l).toFixed(2)}s → ${cleanTime(l + 1).toFixed(2)}s</b>, cleaners speed up too` },
+  { id: 'hire', n: 'Hire Cleaner', ic: '🧑‍🔧', max: 5, c: 300, g: 4, d: l => `Cleaners scrub <b>${hireRate(l).toFixed(1)} → ${hireRate(l + 1).toFixed(1)}</b> times/s on their own. All your cleaning upgrades and the Pressure Washer apply to them.` },
   { id: 'prem', n: 'Premium Service', ic: '⭐', max: 6, c: 2500, g: 5, need: 3, d: l => `Clients pay more as your crates get fancier: <b>+${(premCut(l + 1) * 100).toFixed(1)}%</b> of your best crate's price per clean` },
   { id: 'hands', n: 'Quick Hands', ic: '✋', max: 5, c: 20, g: 3.2, d: l => `Spin <b>${spinTime(l).toFixed(2)}s → ${spinTime(l + 1).toFixed(2)}s</b>` },
   { id: 'appr', n: 'Appraiser', ic: '🔍', max: 10, c: 30, g: 2.0, d: l => `Loot sells for <b>+7%</b> (now +${l * 7}%)` },
@@ -51,7 +51,7 @@ const UPS = [
   { id: 'hunt', n: 'Grail Hunter', ic: '🏆', max: 5, c: 2e6, g: 6, need: 5, d: l => `Grail chance <b>+40%</b> (now ×${(1 + 0.4 * l).toFixed(1)})` },
 ];
 const TOOLS = [
-  { id: 'wash', n: 'Pressure Washer', ic: '🚿', max: 2, costs: [4000, 120000], need: 2, d: l => `Each scrub cleans <b>${[1, 3, 6][l]} → ${[3, 6, 6][l + 1]}</b> cases at once` },
+  { id: 'wash', n: 'Pressure Washer', ic: '🚿', max: 2, costs: [4000, 120000], need: 2, d: l => `Each scrub cleans <b>${[1, 3, 6][l]} → ${[3, 6, 6][l + 1]}</b> cases at once, yours and your cleaners'` },
   { id: 'auto', n: 'Auto-Buyer', ic: '🛒', max: 1, costs: [8000], need: 3, d: () => `Re-buys your selected case whenever the table has room. Toggle on the case.` },
   { id: 'crow', n: 'Golden Crowbar', ic: '🪛', max: 2, costs: [15000, 250000], need: 3, d: l => `Crates open <b>${['×1', '×1.35', '×1.7'][l]} → ${['×1.35', '×1.7', '×1.7'][l + 1]}</b> faster` },
   { id: 'robo', n: 'Robo-Opener', ic: '🦾', max: 3, costs: [2e5, 5e6, 1.5e8], need: 4, d: l => `A robot arm opens crates on your table for you${l ? ` (level ${l})` : ''}. Each level opens faster.` },
@@ -588,6 +588,7 @@ function clearPad() {
 // ============================================================ CLEANING
 let cleaningBtn = false, cleanProg = 0, hireAcc = 0;
 const washN = () => [1, 3, 6][tl('wash')];
+const hireScrubs = () => hireRate() * (cleanTime(0) / cleanTime()); // scrubs per second, sped up by Elbow Grease
 const dirty = makeCrate(2, 0.55); dirty.g.position.set(0.95, 0.965, 0.32); dirty.g.rotation.y = -0.35; scene.add(dirty.g);
 const dirtMat = new THREE.MeshStandardMaterial({ color: 0x3b2a18, roughness: 1, transparent: true, opacity: 0.75, depthWrite: false });
 const dirtShell = new THREE.Mesh(new THREE.BoxGeometry(0.93, 0.56, 0.63), dirtMat); dirtShell.position.y = 0.28; dirty.g.add(dirtShell);
@@ -602,7 +603,8 @@ function updateCleaning(dt) {
   const on = cleaning();
   if (on) { cleanProg += dt / cleanTime(); if (Math.random() < dt * 30) burst(new THREE.Vector3(0.95 + rand(-0.2, 0.2), 1.3, 0.32 + rand(-0.12, 0.12)), '#e8fbff', 1, 0.5, 0.05, 0.6, -0.6, 0.6); if (cleanProg >= 1) { cleanProg = 0; finishClean(washN(), false); } }
   // hired cleaner earns in the background
-  if (lv('hire')) { hireAcc += dt * hireRate(); if (hireAcc >= 1) { const n = Math.floor(hireAcc); hireAcc -= n; finishClean(n, true); } }
+  // hired cleaners get every cleaning upgrade too: Microfiber + Premium (pay), Elbow Grease (speed), Pressure Washer (cases per scrub)
+  if (lv('hire')) { hireAcc += dt * hireScrubs(); if (hireAcc >= 1) { const n = Math.floor(hireAcc); hireAcc -= n; finishClean(n * washN(), true); } }
   dirtMat.opacity = 0.75 * (1 - cleanProg);
   sponge.position.x = on ? Math.sin(nowT * 22) * 0.25 : 0; sponge.position.z = on ? Math.cos(nowT * 17) * 0.12 : 0; sponge.position.y = on ? 0.6 : 0.62; sponge.visible = on || cleanProg > 0;
   const bar = $('cbar'); if (bar) bar.style.width = (cleanProg * 100) + '%';
@@ -673,7 +675,7 @@ function renderPanel() {
   if (tab === 'cases') {
     $('sub').textContent = `ON BENCH ${S.table.length} · OPENING ${qtyN()} AT A TIME`;
     h += `<div class="qty"><span>OPEN AT ONCE</span>${[1, 2, 3, 4, 5].map(n => n <= tableMax() ? `<button data-qty="${n}" class="${qtyN() === n ? 'on' : ''}">${n}</button>` : `<button class="lockq" title="Buy Table Space to unlock" disabled>🔒</button>`).join('')}</div>`;
-    h += `<div class="row clean"><div class="ic">🧽</div><div class="cm"><div class="nm">CLEAN CASES</div><div class="pr" id="cval">+${money(cleanValue() * washN())}</div><div class="rk" id="cinfo">PER SCRUB${lv('hire') ? ` · CLEANER ${hireRate().toFixed(1)}/S` : ''}</div><div class="mb"><i id="cbar"></i></div></div><button class="buy cleanb" id="cleanb">CLEAN</button></div>`;
+    h += `<div class="row clean"><div class="ic">🧽</div><div class="cm"><div class="nm">CLEAN CASES</div><div class="pr" id="cval">+${money(cleanValue() * washN())}</div><div class="rk" id="cinfo">PER SCRUB${lv('hire') ? ` · CLEANERS ${money(hireScrubs() * washN() * cleanValue())}/S` : ''}</div><div class="mb"><i id="cbar"></i></div></div><button class="buy cleanb" id="cleanb">CLEAN</button></div>`;
     let lockShown = 0;
     CASES.forEach((c, i) => {
       if (!unlocked(i)) { if (lockShown++ === 0) h += `<div class="row lock"><div class="lk">🔒</div><div><div class="nx">NEXT: ${c.n.toUpperCase()}</div><div class="nm">OPEN ${fmtN(c.unlock - S.opened)} MORE CRATES</div></div></div>`; else h += `<div class="row lock"><div class="lk">🔒</div><div class="nm" style="color:var(--mute)">LOCKED</div></div>`; return; }
@@ -737,7 +739,7 @@ function updatePanel() {
   document.querySelectorAll('#list [data-buy]').forEach(b => { const c = CASES[+b.dataset.buy]; b.classList.toggle('off', c.free ? S.free < 1 : S.cash < c.p); });
   document.querySelectorAll('#list [data-up]').forEach(r => { const u = UPS.find(x => x.id === r.dataset.up); const mx = lv(u.id) >= u.max; const can = !mx && S.cash >= upCost(u); r.classList.toggle('can', can); const p = r.querySelector('.pr'); p.classList.toggle('no', !mx && !can); });
   document.querySelectorAll('#list [data-tool]').forEach(r => { const t = TOOLS.find(x => x.id === r.dataset.tool); const l = tl(t.id), mx = l >= t.max, can = !mx && S.cash >= t.costs[l]; r.classList.toggle('can', can); r.querySelector('.pr').classList.toggle('no', !mx && !can); const b = r.querySelector('.buy'); if (b) b.classList.toggle('off', !can); });
-  const cv = $('cval'); if (cv) { cv.textContent = '+' + money(cleanValue() * washN()); $('cinfo').textContent = `PER SCRUB · ${fmtN(S.cleaned)} CLEANED${lv('hire') ? ` · CLEANER ${hireRate().toFixed(1)}/S` : ''}`; }
+  const cv = $('cval'); if (cv) { cv.textContent = '+' + money(cleanValue() * washN()); $('cinfo').textContent = `PER SCRUB · ${fmtN(S.cleaned)} CLEANED${lv('hire') ? ` · CLEANERS ${money(hireScrubs() * washN() * cleanValue())}/S` : ''}`; }
   const fs = document.querySelector('#list [data-ci="0"] .pr small'); if (fs) fs.textContent = `${Math.floor(S.free)}/${freeMax()}`;
   badges();
 }
