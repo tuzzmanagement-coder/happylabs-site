@@ -42,7 +42,7 @@ const UPS = [
   { id: 'appr', n: 'Appraiser', ic: '🔍', max: 10, c: 30, g: 2.0, d: l => `Loot sells for <b>+7%</b> (now +${l * 7}%)` },
   { id: 'luck', n: 'Lucky Charm', ic: '🍀', max: 10, c: 50, g: 2.2, d: l => `Better rarity odds · legendary <b>${pct(oddsFor(l)[4])} → ${pct(oddsFor(l + 1)[4])}</b>` },
   { id: 'scrap', n: 'Scrap Supplier', ic: '♻️', max: 5, c: 25, g: 2.5, d: l => `Free crates: <b>${freeMax(l)} → ${freeMax(l + 1)}</b> stock, refill every <b>${freeIv(l + 1).toFixed(1)}s</b>` },
-  { id: 'table', n: 'Table Space', ic: '🗄️', max: 4, c: 150, g: 3, d: l => `Hold <b>${1 + l} → ${2 + l}</b> crates on the bench` },
+  { id: 'table', n: 'Table Space', ic: '🗄️', max: 4, c: 150, g: 3, d: l => `Open <b>${1 + l} → ${2 + l}</b> crates at once` },
   { id: 'bulk', n: 'Bulk Buyer', ic: '📦', max: 1, c: 400, need: 2, d: () => `Buy crates <b>×5</b> at a time (fills your table)` },
   { id: 'mast', n: 'Mastery Training', ic: '🎓', max: 5, c: 600, g: 3, need: 2, d: l => `Case mastery XP <b>+25%</b> (now +${l * 25}%)` },
   { id: 'shine', n: 'Shiny Chance', ic: '✨', max: 8, c: 5000, g: 3, need: 3, d: l => `Shiny ×5 loot <b>1/${Math.round(1 / shinyP(l))} → 1/${Math.round(1 / shinyP(l + 1))}</b>` },
@@ -147,6 +147,7 @@ function unlocked(ci) { return S.opened >= CASES[ci].unlock; }
 function highestUnlocked() { let h = 0; CASES.forEach((c, i) => { if (unlocked(i)) h = i; }); return h; }
 function upCost(u) { const l = lv(u.id); return u.c * Math.pow(u.g || 1, l); }
 function tableMax() { return 1 + lv('table'); }
+function qtyN() { return clamp(S.qty || tableMax(), 1, tableMax()); }
 
 function fmtN(n) {
   if (n < 1000) return n < 100 && n % 1 ? n.toFixed(2) : Math.floor(n).toLocaleString('en-US');
@@ -481,13 +482,13 @@ function syncTable(dropNew) {
   if (!want && crate && !benchAnim.swap) { scene.remove(crate.g); crate = null; }
   // stack of queued crates on the left of the bench
   stack.forEach(s => scene.remove(s.g)); stack.length = 0;
-  S.table.slice(1).forEach((t, i) => { const c = makeCrate(t.ci, 0.5); c.g.position.set(-0.95 + (i % 2) * 0.0, 0.95 + i * 0.255, -0.25); c.g.rotation.y = (i % 2 ? 0.08 : -0.06); scene.add(c.g); stack.push(c); });
+  S.table.slice(1).forEach((t, i) => { const c = makeCrate(t.ci, 0.5); c.g.position.set(-0.85 - (i % 2) * 0.0, 0.95 + Math.floor(i / 2) * 0.255, i % 2 ? 0.2 : -0.22); c.g.rotation.y = (i % 2 ? 0.08 : -0.06); c.pop = 0; scene.add(c.g); stack.push(c); });
 }
 const benchAnim = { swap: null, drop: null, opened: false, lidT: 0, ore: 0, beam: 0, shake: 0 };
 let oreShow = null;
 
 // ============================================================ OPENING
-let openState = 'idle', reel = null, spinT = 0, spinD = 2, revealT = 0, cur = null, keySeq = 0;
+let openState = 'idle', reels = [], curs = [], reel = null, spinT = 0, spinD = 2, revealT = 0, cur = null, keySeq = 0;
 function rollItem(ci, dud) {
   if (dud) return { ci, dud: true, r: -1, v: CASES[ci].base * 0.1 * valueMult(ci) };
   let r; if (Math.random() < grailP(ci)) r = 5; else { const p = oddsFor(); let x = Math.random(); r = 0; for (; r < 4; r++) { if ((x -= p[r]) <= 0) break; } if (r < 4 && Math.random() < lv('trade') * 0.02) r++; }
@@ -500,9 +501,8 @@ function cellHTML(ci, it) {
   if (it.dud) return `<div class="cell dud" style="--c:#56606c"><div class="ico">✕</div><span>EMPTY</span></div>`;
   return `<div class="cell" style="--c:${RAR[it.r].c}"><img src="${it.sh ? ICONS[it.r] : ICON[it.r]}" alt=""><span>${it.sh ? '✦ ' : ''}${itemName(ci, it.k)}</span></div>`;
 }
-function buildReel(ci, res) {
-  $('reelwrap').innerHTML = '';
-  const el = document.createElement('div'); el.className = 'reel';
+function buildReel(ci, res, small) {
+  const el = document.createElement('div'); el.className = 'reel' + (small ? ' small' : '');
   const strip = document.createElement('div'); strip.className = 'strip';
   const N = 54, WIN = 46, risk = riskOf(ci); const cells = [];
   for (let k = 0; k < N; k++) {
@@ -513,42 +513,46 @@ function buildReel(ci, res) {
   }
   strip.innerHTML = cells.join(''); el.innerHTML = '<div class="mark"></div><div class="fade"></div>'; el.prepend(strip);
   $('reelwrap').appendChild(el);
-  const cw = 132, width = el.clientWidth || 760;
+  const cw = small ? 100 : 132, width = el.clientWidth || 760;
   return { el, strip, target: WIN * cw + cw / 2 - width / 2 + rand(-0.4, 0.4) * cw, last: -1, cw };
 }
 function canOpen() { return openState === 'idle' && S.table.length && !benchAnim.drop && !benchAnim.swap; }
 function startOpen(byRobo) {
   if (!canOpen()) return false;
   audio();
-  const t = S.table[0]; if (t.det && tl('scale') < 3) { /* detected dud: still openable */ }
-  cur = rollItem(t.ci, t.dud); reel = buildReel(t.ci, cur);
+  // open every crate currently on the table at once
+  const batch = S.table.slice(0, qtyN());
+  curs = batch.map(t => rollItem(t.ci, t.dud));
+  $('reelwrap').innerHTML = ''; reels = curs.map((it, i) => buildReel(batch[i].ci, it, batch.length > 1));
+  reel = reels[0]; cur = curs.reduce((a, b) => (b.r > a.r || (b.r === a.r && b.sh && !a.sh)) ? b : a, curs[0]);
   spinD = spinTime() * (byRobo ? [1, 1.6, 1.25, 1][tl('robo')] : 1); spinT = 0; openState = 'spin'; benchAnim.shake = 1;
   if (byRobo) roboA.t = 0;
   return true;
 }
 function finishSpin() {
   openState = 'reveal'; revealT = 0;
-  const t = S.table[0], ci = t.ci, it = cur;
-  const prevM = mastLv(ci);
-  S.cs[ci].n += 1 + 0.25 * lv('mast');
-  S.opened++;
-  addCash(it.v);
-  reel.el.classList.add('win'); reel.el.style.setProperty('--c', it.dud ? '#56606c' : RAR[it.r].c);
-  if (!it.dud) {
+  const n = curs.length; let total = 0, grail = null;
+  curs.forEach((it, idx) => {
+    const ci = it.ci, prevM = mastLv(ci);
+    S.cs[ci].n += 1 + 0.25 * lv('mast'); S.opened++; total += it.v;
+    reels[idx].el.classList.add('win'); reels[idx].el.style.setProperty('--c', RAR[it.r].c);
     const key = ci + '_' + it.k;
-    if (it.k === 8) { if (!S.grails[ci]) { S.grails[ci] = 1; } }
+    if (it.k === 8) { S.grails[ci] = 1; grail = grail || it; }
     else if (!S.found[key]) { S.found[key] = 1; toast(`📖 New for your collection: ${itemName(ci, it.k)}`, 'good'); if (setDone(ci)) toast(`🏅 ${CASES[ci].n} set complete · +10% value on this case`, 'good'); }
     if (it.sh) { S.shinies++; S.found[key + 's'] = 1; }
     S.best = Math.max(S.best, it.r);
-  }
-  if (mastLv(ci) > prevM) toast(`${CASES[ci].n} mastery LV ${mastLv(ci) + 1 > 5 ? 'MAX' : mastLv(ci) + 1} · +5% value, better grail odds`, 'good');
-  feedAdd(it);
-  revealCrate(it);
-  if (it.r === 5) goldEvent(it);
+    if (mastLv(ci) > prevM) toast(`${CASES[ci].n} mastery LV ${mastLv(ci) + 1 > 5 ? 'MAX' : mastLv(ci) + 1} · +5% value, better grail odds`, 'good');
+    feedAdd(it);
+    // pop the lids of the other crates on the table
+    if (idx > 0 && stack[idx - 1]) { const s = stack[idx - 1]; s.pop = 1; s.light.color.set(RAR[it.r].c); s.glow.material.color.set(RAR[it.r].c); const wp = new THREE.Vector3(); s.g.getWorldPosition(wp); wp.y += 0.35; burst(wp, RAR[it.r].c, 14 + it.r * 10, 1 + it.r * 0.3, 0.05 + it.r * 0.01, 0.8); }
+  });
+  addCash(total);
+  revealCrate(cur, total, n);
+  if (grail) goldEvent(grail);
   checkTrophies(); renderPanel();
   if (grailCount() >= 8 && !S.ended) { S.ended = true; setTimeout(() => openOv($('ending')), 3500); }
 }
-function revealCrate(it) {
+function revealCrate(it, total, n = 1) {
   const col = it.dud ? '#56606c' : RAR[it.r].c; const c = new THREE.Color(col);
   benchAnim.opened = true; benchAnim.lidT = 0; benchAnim.shake = 0;
   crate.light.color.copy(c); crate.glow.material.color.copy(c);
@@ -561,7 +565,7 @@ function revealCrate(it) {
   const el = $('result'); el.style.setProperty('--c', col);
   el.querySelector('.n').textContent = it.dud ? 'EMPTY CRATE' : (it.sh ? '✦ SHINY ' : '') + itemName(it.ci, it.k);
   el.querySelector('.r').textContent = it.dud ? 'Just packing foam' : RAR[it.r].n.toUpperCase();
-  el.querySelector('.v').textContent = '+' + money(it.v);
+  el.querySelector('.v').textContent = '+' + money(total ?? it.v) + (n > 1 ? `  (${n} crates)` : '');
   el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
 }
 function goldEvent(it) {
@@ -577,7 +581,7 @@ function clearPad() {
   if (!crate) return;
   benchAnim.swap = { c: crate, t: 0 }; crate = null;
   if (oreShow) { scene.remove(oreShow); oreShow = null; }
-  S.table.shift(); SFX.whoosh(); if (reel) reel.el.style.opacity = 0.35;
+  S.table.splice(0, Math.max(1, curs.length)); SFX.whoosh(); reels.forEach(r => r.el.style.opacity = 0.35);
   syncTable(true); openState = 'idle'; renderPanel();
 }
 
@@ -610,7 +614,7 @@ let holdWarnT = 0;
 function holdBuy() {
   const c = CASES[S.sel]; if (!unlocked(S.sel)) return;
   const ok = c.free ? S.free >= 1 : S.cash >= c.p;
-  if (ok) buyCase(S.sel, true);
+  if (ok) { let guard = 10; while (guard-- && S.table.length < qtyN() && (c.free ? S.free >= 1 : S.cash >= c.p)) { if (!buyCase(S.sel, true)) break; } }
   else if (nowT - holdWarnT > 2.5) { holdWarnT = nowT; toast(c.free ? 'Out of free Scrap Crates · hold C to clean cases' : `Not enough cash for a ${c.n} · hold C to clean cases`); SFX.bad(); }
 }
 function buyCase(ci, silent) {
@@ -667,7 +671,8 @@ let tab = 'cases';
 function renderPanel() {
   const L = $('list'); let h = '';
   if (tab === 'cases') {
-    $('sub').textContent = `TABLE ${S.table.length}/${tableMax()}`;
+    $('sub').textContent = `ON BENCH ${S.table.length} · OPENING ${qtyN()} AT A TIME`;
+    h += `<div class="qty"><span>OPEN AT ONCE</span>${[1, 2, 3, 4, 5].map(n => n <= tableMax() ? `<button data-qty="${n}" class="${qtyN() === n ? 'on' : ''}">${n}</button>` : `<button class="lockq" title="Buy Table Space to unlock" disabled>🔒</button>`).join('')}</div>`;
     h += `<div class="row clean"><div class="ic">🧽</div><div class="cm"><div class="nm">CLEAN CASES</div><div class="pr" id="cval">+${money(cleanValue() * washN())}</div><div class="rk" id="cinfo">PER SCRUB${lv('hire') ? ` · CLEANER ${hireRate().toFixed(1)}/S` : ''}</div><div class="mb"><i id="cbar"></i></div></div><button class="buy cleanb" id="cleanb">CLEAN</button></div>`;
     let lockShown = 0;
     CASES.forEach((c, i) => {
@@ -705,13 +710,14 @@ function renderPanel() {
   L.querySelectorAll('[data-auto]').forEach(b => b.onclick = e => { e.stopPropagation(); const ci = +b.dataset.auto; if (S.sel === ci) S.autoOn = !S.autoOn; else { S.sel = ci; S.autoOn = true; } SFX.buy(); renderPanel(); });
   L.querySelectorAll('.row.case').forEach(r => r.onclick = () => { const ci = +r.dataset.ci; S.sel = S.sel === ci ? -1 : ci; SFX.buy(); renderPanel(); });
   const cb = $('cleanb'); if (cb) { cb.onpointerdown = e => { e.preventDefault(); audio(); cleaningBtn = true; cb.classList.add('press'); }; }
+  L.querySelectorAll('[data-qty]').forEach(b => b.onclick = () => { S.qty = +b.dataset.qty; SFX.buy(); renderPanel(); });
   L.querySelectorAll('[data-up]').forEach(r => r.onclick = () => buyUp(r.dataset.up, r));
   L.querySelectorAll('[data-tool]').forEach(r => r.onclick = () => buyTool(r.dataset.tool, r));
   updatePanel();
 }
 function buyUp(id, el) {
   const u = UPS.find(x => x.id === id), l = lv(id); if (l >= u.max) return; const c = upCost(u);
-  if (S.cash < c) return SFX.bad(); S.cash -= c; S.up[id] = l + 1; SFX.buy(); fx(el); checkTrophies(); renderPanel();
+  if (S.cash < c) return SFX.bad(); S.cash -= c; S.up[id] = l + 1; if (id === 'table') { S.qty = tableMax(); toast(`Now opening ${tableMax()} crates at once · change it under Open at once`, 'good'); } SFX.buy(); fx(el); checkTrophies(); renderPanel();
 }
 function buyTool(id, el) {
   const t = TOOLS.find(x => x.id === id), l = tl(id); if (l >= t.max) return; const c = t.costs[l];
@@ -865,15 +871,15 @@ function frame(now) {
     // opening state
     if (openState === 'spin') {
       spinT += dt; const k = clamp(spinT / spinD, 0, 1), e = 1 - Math.pow(1 - k, 4);
-      const x = reel.target * e; reel.strip.style.transform = `translate3d(${-x}px,0,0)`;
-      const cell = Math.floor((x + (reel.el.clientWidth || 760) / 2) / reel.cw); if (cell !== reel.last) { reel.last = cell; SFX.tick(0.9 + (1 - k) * 0.3); }
+      reels.forEach((r, i) => { const x = r.target * e; r.strip.style.transform = `translate3d(${-x}px,0,0)`;
+        const cell = Math.floor((x + (r.el.clientWidth || 760) / 2) / r.cw); if (cell !== r.last) { r.last = cell; if (i === 0) SFX.tick(0.9 + (1 - k) * 0.3); } });
       benchAnim.shake = 0.3 + k * k * 1.2; if (k >= 1) finishSpin();
     } else if (openState === 'reveal') {
       revealT += dt; const hold = cur && cur.r >= 4 ? 1.6 : 0.5;
       if (revealT > hold) clearPad();
     }
     if (openState === 'idle' && !anyOv()) {
-      if (holding()) { if (!S.table.length && S.sel >= 0 && !benchAnim.swap && !benchAnim.drop) holdBuy(); startOpen(); }
+      if (holding()) { if (S.table.length < qtyN() && S.sel >= 0 && !benchAnim.swap && !benchAnim.drop) holdBuy(); startOpen(); }
       else if (tl('robo') && S.table.length && !S.table[0].det) { roboWait += rdt; if (roboWait > [0, 1.2, 0.6, 0.15][tl('robo')]) { roboWait = 0; startOpen(true); } }
     } else roboWait = 0;
     updateBench(dt); updateCleaning(rdt); updateHUD(rdt);
@@ -920,6 +926,7 @@ function updateBench(dt) {
       if (d.landed) { d.b = (d.b || 0) + dt * 12; const a = Math.exp(-d.b * 0.45); cg.scale.set(1 + Math.sin(d.b) * 0.04 * a, 1 - Math.sin(d.b) * 0.05 * a, 1); if (d.b > 6) { cg.scale.set(1, 1, 1); benchAnim.drop = null; } }
     }
   }
+  stack.forEach(s => { if (s.pop > 0) { s.pop = Math.max(0, s.pop - dt * 1.2); s.lid.rotation.x = -1.7 * Math.min(1, s.pop * 3); s.light.intensity = s.pop * 4; s.glow.material.opacity = s.pop; } });
   const t = S.table[0]; dudRing.material.opacity = t && t.det && openState === 'idle' ? 0.6 + Math.sin(nowT * 6) * 0.3 : 0;
   if (oreShow) { benchAnim.ore = Math.min(1, benchAnim.ore + dt * 3); const e = 1 + 2.2 * Math.pow(benchAnim.ore - 1, 3) + 1.2 * Math.pow(benchAnim.ore - 1, 2); oreShow.scale.setScalar(Math.max(0.01, e * 1.25)); oreShow.position.y = 1.35 + e * 0.32 + Math.sin(nowT * 2.4) * 0.03; oreShow.rotation.y += dt * 1.8; }
   benchAnim.beam = Math.max(0, benchAnim.beam - dt * 0.7); beamMat.opacity = benchAnim.beam * 0.35;
