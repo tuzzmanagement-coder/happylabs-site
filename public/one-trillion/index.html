@@ -254,6 +254,7 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;strok
   <div class="opt">Sound effects <input type="range" id="vSfx" min="0" max="1" step="0.05"></div>
   <button class="btn ghost hidden" id="btnCoop">PLAY WITH A FRIEND</button>
   <button class="btn ghost" id="btnCam">CAMERA: FIRST PERSON</button>
+  <button class="btn ghost" id="btnSpawn">TELEPORT TO SPAWN</button>
   <button class="btn ghost" id="btnSave">SAVE GAME</button>
   <button class="btn ghost" id="btnQuit">QUIT TO TITLE</button>
 </div></div></div>
@@ -1461,14 +1462,14 @@ function blocked(x0, z0, x1, z1) {
   if (r1 > RIM_R - 1.0) return true;
   // pit edge: wall + railing, with the player's body width. Only the ramp gate lets you through.
   const gap = inGap(th) && feet > -0.7;
-  if (r0 < PIT_R) { if (!gap && r1 > PIT_R - PL_R) return true; if (gap && r1 >= PIT_R && feet < -0.6) return true; }
-  else if (!gap && feet < 0.95 && r1 < PIT_R + 0.12 + PL_R) return true;
+  if (r0 < PIT_R) { if (!gap && r1 > PIT_R - PL_R && r1 > r0) return true; if (gap && r1 >= PIT_R && feet < -0.6) return true; }
+  else if (!gap && feet < 0.95 && r1 < PIT_R + 0.12 + PL_R && r1 < r0) return true;
   // ramp railing (only while it sticks out of the cash)
   const railTop = rampY(th) + 1.1;
   if (r1 < PIT_R && feet < railTop - 0.2) {
     const in0 = r0 < RAMP_IN + 0.12, lim = RAMP_IN + 0.12;
-    if (in0 && r1 > lim - PL_R && r0 <= lim - PL_R + 1e-3) return true;
-    if (!in0 && r1 < lim + PL_R && r0 >= lim + PL_R - 1e-3) return true;
+    if (in0 && r1 > lim - PL_R && r1 > r0) return true;
+    if (!in0 && r1 < lim + PL_R && r1 < r0) return true;
   }
   if (r1 < PIT_R && r0 < PIT_R) { // can't walk through ramp's start cliff / ramp edge from below
     const g1 = groundAt(x1, z1); if (g1 - feet > 1.4) return true;
@@ -2140,15 +2141,15 @@ function saveGame(silent) {
   if (GAME.mode !== 'play' && GAME.mode !== 'ending') return;
   if (isGuest()) { if (!silent) toast('You are a guest: progress saves to the host’s vault'); return; }
   try {
-    const d = { v: 1, up: GAME.up, cut: GAME.cut, counted: GAME.counted, qu: GAME.queueU, qv: GAME.queueV, deepest: GAME.deepest, disc: GAME.disc, tut: GAME.tut, ended: GAME.ended, pt: GAME.playTime,
+    const d = { v: 1, up: GAME.up, cut: GAME.cut, counted: GAME.counted, qu: GAME.queueU, qv: GAME.queueV, deepest: GAME.deepest, disc: GAME.disc, tut: GAME.tut, ended: GAME.ended, pt: GAME.playTime, tpAt: GAME.tpAt || 0,
       carry: P.carry, carryVal: P.carryVal, pos: [P.pos.x, P.pos.y, P.pos.z], yaw: P.yaw, pitch: P.pitch, tool: P.tool, H: b64(H.buffer), val: VAL.map(v => [v.taken ? 2 : v.found ? 1 : 0, +v.y.toFixed(3)]), rem: [STATS.removedUnits, STATS.removedValue] };
     localStorage.setItem('ot_save', JSON.stringify(d)); if (!silent) toast('Game saved', 'good');
   } catch (e) { if (!silent) toast('Could not save in this browser', 'warn'); }
 }
 function loadGame() {
   let d; try { d = JSON.parse(localStorage.getItem('ot_save') || 'null'); } catch (e) { d = null; } if (!d || d.v !== 1) return false;
-  Object.assign(GAME, { up: d.up, cut: d.cut, counted: d.counted, queueU: d.qu, queueV: d.qv, deepest: d.deepest, disc: d.disc || [true], tut: d.tut || 3, ended: !!d.ended, playTime: d.pt || 0 });
-  P.carry = d.carry; P.carryVal = d.carryVal; P.pos.set(...d.pos); P.yaw = d.yaw; P.pitch = d.pitch; P.tool = d.tool; P.camY = P.pos.y + 1.68;
+  Object.assign(GAME, { up: d.up, cut: d.cut, counted: d.counted, queueU: d.qu, queueV: d.qv, deepest: d.deepest, disc: d.disc || [true], tut: d.tut || 3, ended: !!d.ended, playTime: d.pt || 0, tpAt: d.tpAt || 0 });
+  P.carry = d.carry; P.carryVal = d.carryVal; P.pos.set(...d.pos); { const r = Math.hypot(P.pos.x, P.pos.z); if (r < PIT_R && r > PIT_R - 0.4) { const k = (PIT_R - 0.45) / r; P.pos.x *= k; P.pos.z *= k; P.pos.y = Math.max(P.pos.y, hAt(P.pos.x, P.pos.z)); } else if (r >= PIT_R && r < PIT_R + 0.5 && P.pos.y > -0.5) { const k = (PIT_R + 0.5) / r; P.pos.x *= k; P.pos.z *= k; P.pos.y = 0; } } P.yaw = d.yaw; P.pitch = d.pitch; P.tool = d.tool; P.camY = P.pos.y + 1.68;
   const h = new Float32Array(unb64(d.H)); if (h.length === H.length) H.set(h);
   d.val.forEach(([s, y], i) => { const v = VAL[i]; if (!v) return; v.y = y; v.taken = s === 2; v.found = s >= 1; v.model.visible = s === 1; });
   if (d.rem) { STATS.removedUnits = d.rem[0]; STATS.removedValue = d.rem[1]; }
@@ -2186,16 +2187,24 @@ addEventListener('resize', () => { camera.aspect = vmCam.aspect = innerWidth / i
 function saveSettings() { try { localStorage.setItem('ot_settings', JSON.stringify(SETTINGS)); } catch (e) { } }
 
 // ===================== MENUS =====================
-function openPause() { if (GAME.mode !== 'play') return; GAME.paused = true; mouseDown = false; $('clickPlay').classList.add('hidden'); $('pause').classList.remove('hidden'); $('sens').value = SETTINGS.sens; $('vMusic').value = SETTINGS.music; $('vSfx').value = SETTINGS.sfx; }
+function openPause() { if (GAME.mode !== 'play') return; spawnLabel(); GAME.paused = true; mouseDown = false; $('clickPlay').classList.add('hidden'); $('pause').classList.remove('hidden'); $('sens').value = SETTINGS.sens; $('vMusic').value = SETTINGS.music; $('vSfx').value = SETTINGS.sfx; }
 function closePause() { GAME.paused = false; $('pause').classList.add('hidden'); relock(); }
 $('btnResume').onclick = closePause;
+const TP_CD = 5 * 60 * 1000;
+function spawnLabel() { const left = (GAME.tpAt || 0) + TP_CD - Date.now(); const b = $('btnSpawn'); if (left > 0) { const m = Math.floor(left / 60000), s = Math.ceil(left / 1000) % 60; b.textContent = `TELEPORT TO SPAWN · ${m}:${String(s).padStart(2, '0')}`; b.style.opacity = 0.5; } else { b.textContent = 'TELEPORT TO SPAWN'; b.style.opacity = 1; } }
+setInterval(() => { if (!$('pause').classList.contains('hidden')) spawnLabel(); }, 500);
+$('btnSpawn').onclick = () => { if ((GAME.tpAt || 0) + TP_CD > Date.now()) { sfx('deny'); spawnLabel(); return; } GAME.tpAt = Date.now(); P.pos.set(0, 0, -34.2); P.vy = 0; P.ground = true; P.yaw = Math.PI; P.pitch = -0.12; P.camY = P.pos.y + 1.68; spawnLabel(); closePause(); toast('Teleported to spawn', 'good'); saveGame(true); };
 $('btnSave').onclick = () => saveGame(false);
 $('btnQuit').onclick = () => { saveGame(true); UI.noSave = true; location.reload(); };
 $('sens').oninput = e => { SETTINGS.sens = +e.target.value; saveSettings(); };
 $('vMusic').oninput = e => { SETTINGS.music = +e.target.value; setVolumes(); saveSettings(); };
 $('vSfx').oninput = e => { SETTINGS.sfx = +e.target.value; setVolumes(); saveSettings(); };
 document.querySelectorAll('#qSeg span').forEach(s => s.onclick = () => { SETTINGS.quality = s.dataset.q; saveSettings(); setupQuality(); });
-$('btnSettings').onclick = () => { initAudio(); $('pause').classList.add('fromTitle'); $('pause').querySelector('h2').textContent = 'SETTINGS'; $('title').classList.add('dim'); $('pause').classList.remove('hidden'); $('sens').value = SETTINGS.sens; $('vMusic').value = SETTINGS.music; $('vSfx').value = SETTINGS.sfx; $('btnResume').textContent = 'BACK'; $('btnResume').onclick = () => { $('pause').classList.add('hidden'); $('pause').classList.remove('fromTitle'); $('pause').querySelector('h2').textContent = 'PAUSED'; $('title').classList.remove('dim'); $('btnResume').textContent = 'RESUME'; $('btnResume').onclick = closePause; }; };
+$('btnSettings').onclick = () => { initAudio(); $('pause').classList.add('fromTitle'); $('pause').querySelector('h2').textContent = 'SETTINGS'; $('title').classList.add('dim'); $('pause').classList.remove('hidden'); $('sens').value = SETTINGS.sens; $('vMusic').value = SETTINGS.music; $('vSfx').value = SETTINGS.sfx; $('btnResume').textContent = 'BACK'; $('btnResume').onclick = () => { $('pause').classList.add('hidden'); $('pause').classList.remove('fromTitle'); $('pause').querySelector('h2').textContent = 'PAUSED'; $('title').classList.remove('dim'); $('btnResume').textContent = 'RESUME'; $('btnResume').onclick = closePause;
+const TP_CD = 5 * 60 * 1000;
+function spawnLabel() { const left = (GAME.tpAt || 0) + TP_CD - Date.now(); const b = $('btnSpawn'); if (left > 0) { const m = Math.floor(left / 60000), s = Math.ceil(left / 1000) % 60; b.textContent = `TELEPORT TO SPAWN · ${m}:${String(s).padStart(2, '0')}`; b.style.opacity = 0.5; } else { b.textContent = 'TELEPORT TO SPAWN'; b.style.opacity = 1; } }
+setInterval(() => { if (!$('pause').classList.contains('hidden')) spawnLabel(); }, 500);
+$('btnSpawn').onclick = () => { if ((GAME.tpAt || 0) + TP_CD > Date.now()) { sfx('deny'); spawnLabel(); return; } GAME.tpAt = Date.now(); P.pos.set(0, 0, -34.2); P.vy = 0; P.ground = true; P.yaw = Math.PI; P.pitch = -0.12; P.camY = P.pos.y + 1.68; spawnLabel(); closePause(); toast('Teleported to spawn', 'good'); saveGame(true); }; }; };
 function startGame(fresh, asGuest) {
   initAudio();
   if (asGuest) { }
