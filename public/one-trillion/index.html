@@ -173,7 +173,7 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;strok
 #lore .box{max-width:560px}
 #lore p{font-size:19px;line-height:1.5;color:#e7dccb;font-family:Georgia,serif;font-style:italic}
 #lore .from{margin-top:14px;font-family:Rajdhani;font-weight:700;letter-spacing:.2em;color:var(--mut);font-size:13px}
-#admin{position:fixed;left:22px;top:50%;transform:translateY(-50%);z-index:26;padding:14px;width:230px;pointer-events:auto}
+#admin{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:46;max-height:90vh;overflow:auto;padding:16px;width:300px;pointer-events:auto}
 #admin h4{font-family:Rajdhani;letter-spacing:.2em;color:var(--bad);margin-bottom:8px}
 #admin button{display:block;width:100%;margin:4px 0;padding:7px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:#1a2130;color:#e8edf4;font-family:Rajdhani;font-weight:700;font-size:14px;cursor:pointer}
 #admin button:hover{border-color:var(--or)}
@@ -255,13 +255,14 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;strok
   <button class="btn ghost hidden" id="btnCoop">PLAY WITH A FRIEND</button>
   <button class="btn ghost" id="btnCam">CAMERA: FIRST PERSON</button>
   <button class="btn ghost" id="btnSpawn">TELEPORT TO SPAWN</button>
+  <button class="btn ghost" id="btnDev">DEV TOOLS</button>
   <button class="btn ghost" id="btnSave">SAVE GAME</button>
   <button class="btn ghost" id="btnQuit">QUIT TO TITLE</button>
 </div></div></div>
 <div id="lore" class="modal hidden"><div class="box"><h2 id="loreT">A STRANGE FIND</h2><p id="loreP"></p><div class="from" id="loreF"></div><div style="margin-top:18px;text-align:right"><button class="btn" id="loreOk" style="min-width:160px">CONTINUE</button></div></div></div>
-<div id="admin" class="panel hidden"><h4>ADMIN</h4>
+<div id="admin" class="panel hidden"><h4>DEV TOOLS <span id="adminX" style="float:right;cursor:pointer;color:#8d9bb0">✕</span></h4>
   <button data-a="cut6">+ $1M cut</button><button data-a="cut9">+ $1B cut</button><button data-a="cut12">+ $1T cut</button>
-  <button data-a="unlock">Unlock all upgrades</button><button data-a="layer">Clear down to next layer</button><button data-a="all">Clear 100% (ending)</button><button data-a="tp">Teleport to surface</button>
+  <button data-a="unlock">Unlock all upgrades</button><button data-a="layer">Clear down to next layer</button><button data-a="all">Clear 100% (ending)</button><button data-a="tp">Teleport to surface</button><button data-a="spawn">Teleport to spawn (no cooldown)</button><button data-a="carry">Fill bag</button><button data-a="count">Count queue instantly</button><button data-a="cd">Reset teleport cooldown</button>
 </div>
 <div id="ending" class="hidden"><div class="l big" id="e0">$1,000,000,000,000</div><div class="l" id="e1">Every note. Counted.</div><div class="l" id="e2">At the very bottom of Vault 0 there is a small desk.</div><div class="l" id="e3">On it, a money counter. Still warm. Still counting.</div><div class="l" id="e4" style="font-style:normal"><button class="btn" id="btnEndKeep">KEEP PLAYING</button> &nbsp; <button class="btn ghost" id="btnEndNew">NEW VAULT</button></div></div>
 <script type="module">
@@ -2219,6 +2220,8 @@ function startGame(fresh, asGuest) {
 $('btnPlay').onclick = () => startGame(false);
 $('btnNew').onclick = () => { const b = $('btnNew'); if (b.dataset.armed) { try { localStorage.removeItem('ot_save'); } catch (e) { } startGame(true); return; } b.dataset.armed = 1; b.textContent = 'CLICK AGAIN TO ERASE SAVE'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'NEW VAULT'; }, 3000); };
 $('loreOk').onclick = closeLore;
+$('btnDev').onclick = () => { $('pause').classList.add('hidden'); $('admin').classList.remove('hidden'); };
+$('adminX').onclick = () => { $('admin').classList.add('hidden'); if (GAME.mode === 'play') closePause(); };
 $('clickPlay').addEventListener('click', () => relock());
 document.querySelectorAll('#admin button').forEach(b => b.onclick = () => adminAct(b.dataset.a));
 function adminAct(a) {
@@ -2234,7 +2237,11 @@ function adminAct(a) {
     if (a === 'layer' && L < 5) onNewLayer(Math.min(5, L + 1)); GAME.deepest = Math.max(GAME.deepest, Math.min(5, L + 1)); remainT = 0;
     toast(`Admin: cleared ${fmt$(val)}`);
   }
-  if (a === 'tp') { P.pos.set(0, hAt(0, 0), 0); P.vy = 0; }
+  if (a === 'tp') { P.pos.set(0, hAt(0, 0), 0); P.vy = 0; toast('Admin: teleported to the money surface'); }
+  if (a === 'spawn') { P.pos.set(0, 0, -34.2); P.vy = 0; P.yaw = Math.PI; P.camY = 1.68; toast('Admin: teleported to spawn'); }
+  if (a === 'carry') { const L = Math.max(0, GAME.deepest); const add = GAME.st.carry - P.carry; P.carry += add; P.carryVal += add * DEN[L]; toast('Admin: bag filled'); }
+  if (a === 'count') { GAME.counted = Math.min(TOTAL_TARGET, GAME.counted + GAME.queueV); GAME.cut += GAME.queueV * GAME.st.cut; GAME.queueU = GAME.queueV = 0; toast('Admin: queue counted'); }
+  if (a === 'cd') { GAME.tpAt = 0; toast('Admin: teleport cooldown reset'); }
 }
 // ===================== TITLE RAIN =====================
 const RAIN = { on: false };
