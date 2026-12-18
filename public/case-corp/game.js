@@ -14,11 +14,11 @@ const rand = (a, b) => a + Math.random() * (b - a);
 // ============================================================ DATA
 // rarities (index 5 = grail)
 const RAR = [
-  { id: 'common', n: 'Common', c: '#9aa1ab', mult: 0.24, w: 55 },
-  { id: 'uncommon', n: 'Uncommon', c: '#5fe08f', mult: 0.64, w: 28 },
+  { id: 'common', n: 'Common', c: '#9aa1ab', mult: 1.05, w: 55 },
+  { id: 'uncommon', n: 'Uncommon', c: '#5fe08f', mult: 1.2, w: 28 },
   { id: 'rare', n: 'Rare', c: '#4f8dff', mult: 1.6, w: 12 },
-  { id: 'epic', n: 'Epic', c: '#c36bff', mult: 4.8, w: 4 },
-  { id: 'legendary', n: 'Legendary', c: '#ff8a1f', mult: 20, w: 1 },
+  { id: 'epic', n: 'Epic', c: '#c36bff', mult: 3.5, w: 4 },
+  { id: 'legendary', n: 'Legendary', c: '#ff8a1f', mult: 12, w: 1 },
   { id: 'grail', n: 'GRAIL', c: '#ffc933', mult: 400, w: 0.025 },
 ];
 const ITEM_RAR = [0, 0, 0, 1, 1, 2, 3, 4]; // 8 collectible items per case, + grail
@@ -93,7 +93,9 @@ const MSGS = [
 ];
 
 // ============================================================ STATE
-const SAVEK = 'millioncrates.x3';
+const OLDK = 'millioncrates.x3';
+const slotKey = n => 'casecorp.slot' + n;
+let curSlot = 1;
 let S;
 function fresh() {
   return {
@@ -101,8 +103,10 @@ function fresh() {
     free: 20, freeT: 0, cleaned: 0, sel: 0, autoOn: false, shinies: 0, best: -1, vol: 0.6, started: false, ended: false, lastT: Date.now(),
   };
 }
-function load() { try { const d = JSON.parse(localStorage.getItem(SAVEK)); if (d && d.started) { const f = fresh(); Object.assign(f, d); CASES.forEach((_, i) => f.cs[i] = f.cs[i] || { n: 0 }); return f; } } catch (e) { } return null; }
-function save() { if (!S || !S.started) return; S.lastT = Date.now(); try { localStorage.setItem(SAVEK, JSON.stringify(S)); } catch (e) { } }
+function load(n = curSlot) { try { const d = JSON.parse(localStorage.getItem(slotKey(n))); if (d && d.started) { const f = fresh(); Object.assign(f, d); CASES.forEach((_, i) => f.cs[i] = f.cs[i] || { n: 0 }); return f; } } catch (e) { } return null; }
+function save() { if (!S || !S.started) return; S.lastT = Date.now(); try { localStorage.setItem(slotKey(curSlot), JSON.stringify(S)); } catch (e) { } }
+// move a save from the old single-slot version into slot 1
+try { if (!localStorage.getItem(slotKey(1)) && localStorage.getItem(OLDK)) localStorage.setItem(slotKey(1), localStorage.getItem(OLDK)); } catch (e) { }
 
 // ============================================================ FORMULAS
 const lv = id => S.up[id] || 0;
@@ -778,7 +782,7 @@ const keys = {}; let mouseDown = false, mouseX = 0, mouseY = 0;
 const holding = () => keys.Space || mouseDown;
 const anyOv = () => !!document.querySelector('.ov:not(.hide)');
 addEventListener('keydown', e => {
-  if (e.code === 'Escape') document.querySelectorAll('.ov:not(#title)').forEach(o => o.classList.add('hide'));
+  if (e.code === 'Escape') { const open = [...document.querySelectorAll('.ov:not(#title):not(.hide)')]; if (open.length) open.forEach(o => o.classList.add('hide')); else if (playing) openPause(); }
   if (e.code === 'Space') { e.preventDefault(); if (!keys.Space && playing && !anyOv()) { keys.Space = true; startOpen(); } }
   if (e.code === 'KeyC') keys.KeyC = true;
   if (e.code === 'KeyB' && playing && !anyOv() && S.sel >= 0) buyCase(S.sel);
@@ -799,19 +803,52 @@ function askConfirm(title, text, yesLabel, onYes) {
   $('cfmy').onclick = () => { ov.classList.add('hide'); onYes(); };
   $('cfmn').onclick = () => ov.classList.add('hide');
 }
-$('sreset').onclick = () => { $('set').classList.add('hide'); askConfirm('WIPE SAVE?', 'This deletes all your progress and starts over. It cannot be undone.', 'WIPE IT', () => { S.started = false; localStorage.removeItem(SAVEK); location.reload(); }); };
+$('sreset').onclick = () => { $('set').classList.add('hide'); askConfirm('WIPE THIS SAVE?', `This deletes slot ${curSlot} and starts it over. It cannot be undone.`, 'WIPE IT', () => { localStorage.removeItem(slotKey(curSlot)); startGame(true, curSlot); }); };
 
 // ============================================================ TITLE / START
 let playing = false;
-function startGame(newGame) {
+function startGame(newGame, slot) {
   audio();
-  if (newGame) S = fresh();
+  curSlot = slot || curSlot;
+  S = newGame ? fresh() : (load(curSlot) || fresh());
   S.started = true; S.table = S.table || []; if (master) master.gain.value = S.vol;
-  $('title').classList.add('hide'); $('hud').classList.remove('hide'); playing = true;
+  // reset bench visuals
+  if (crate) { scene.remove(crate.g); crate = null; } if (oreShow) { scene.remove(oreShow); oreShow = null; }
+  openState = 'idle'; reel = null; $('reelwrap').innerHTML = ''; benchAnim.swap = null; benchAnim.drop = null; benchAnim.opened = false;
+  ['title', 'pause', 'cfm'].forEach(id => $(id).classList.add('hide')); $('hud').classList.remove('hide'); playing = true;
   shownCash = S.cash; refreshConveyorCrates(); syncTable(false); renderPanel(); save();
+  toast(`Slot ${curSlot} ${newGame ? 'started' : 'loaded'}`, 'good');
 }
-$('tcont').onclick = () => startGame(false);
-$('tnew').onclick = () => { if (S && S.opened > 0) askConfirm('START A NEW GAME?', `Your current save (${fmtNum(S.opened)} crates opened, ${grailCount()}/8 grails) will be erased.`, 'START OVER', () => startGame(true)); else startGame(true); };
+function slotInfo(n) { try { const d = JSON.parse(localStorage.getItem(slotKey(n))); if (d && d.started) return d; } catch (e) { } return null; }
+function ago(ms) { const s = (Date.now() - ms) / 1000; if (s < 90) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' days ago'; }
+function showSlots(mode) {
+  $('tmain').classList.add('hide'); $('tslots').classList.remove('hide');
+  $('tsh').textContent = mode === 'load' ? 'CONTINUE' : 'NEW GAME';
+  $('tsub').textContent = mode === 'load' ? 'Pick a save to load.' : 'Pick a slot for your new game.';
+  $('tsl').innerHTML = [1, 2, 3].map(n => { const d = slotInfo(n); const g = d ? Object.keys(d.grails || {}).length : 0;
+    return `<div class="slot2 ${d ? '' : 'empty'}"><div class="sn">SLOT ${n}</div>${d ? `<div class="si"><b>${money(d.cash || 0)}</b> · ${fmtNum(d.opened || 0)} opened · ${g}/8 grails<br><span>Saved ${ago(d.lastT || Date.now())}</span></div>` : '<div class="si"><span>Empty slot</span></div>'}
+    <div class="sb">${mode === 'load' ? (d ? `<button class="btn" data-load="${n}">LOAD</button><button class="btn ghost" data-del="${n}" title="Delete">🗑</button>` : '') : `<button class="btn" data-new="${n}">${d ? 'OVERWRITE' : 'START'}</button>`}</div></div>`; }).join('');
+  $('tsl').querySelectorAll('[data-load]').forEach(b => b.onclick = () => startGame(false, +b.dataset.load));
+  $('tsl').querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const n = +b.dataset.new; if (slotInfo(n)) askConfirm(`OVERWRITE SLOT ${n}?`, 'The save in this slot will be erased and replaced with a new game.', 'OVERWRITE', () => startGame(true, n)); else startGame(true, n); });
+  $('tsl').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const n = +b.dataset.del; askConfirm(`DELETE SLOT ${n}?`, 'This save will be gone for good.', 'DELETE', () => { localStorage.removeItem(slotKey(n)); refreshTitle(); showSlots('load'); }); });
+}
+function refreshTitle() {
+  const any = [1, 2, 3].some(n => slotInfo(n));
+  $('tcont').classList.toggle('hide', !any);
+  const best = [1, 2, 3].map(slotInfo).filter(Boolean).sort((a, b) => (b.lastT || 0) - (a.lastT || 0))[0];
+  $('tmeta').textContent = best ? `Last played: ${fmtNum(best.opened || 0)} crates opened · ${money(best.cash || 0)}` : '';
+  $('tmain').classList.remove('hide'); $('tslots').classList.add('hide');
+}
+$('tcont').onclick = () => showSlots('load');
+$('tnew').onclick = () => showSlots('new');
+$('tback').onclick = () => refreshTitle();
+$('tquit').onclick = () => { save(); if (/case-corp/.test(location.pathname)) location.href = '/'; else toast('On the Happy Labs site, Quit takes you back to the homepage.'); };
+// pause menu
+function openPause() { if (!playing) return; keys.Space = false; mouseDown = false; cleaningBtn = false; $('pslot').textContent = `SLOT ${curSlot}`; $('pause').classList.remove('hide'); }
+$('bpause').onclick = openPause;
+$('presume').onclick = () => $('pause').classList.add('hide');
+$('psave').onclick = () => { save(); $('psave').textContent = 'SAVED ✓'; SFX.buy(); setTimeout(() => $('psave').textContent = 'SAVE GAME', 1500); };
+$('pquit').onclick = () => { save(); playing = false; keys.Space = false; mouseDown = false; $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('title').classList.remove('hide'); refreshTitle(); };
 
 // ============================================================ LOOP
 let last = performance.now(), saveT = 0, panelT = 0, msgT = 0, roboWait = 0;
@@ -820,7 +857,7 @@ function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now;
   if (slowT > 0) { slowT -= rdt; timeScale = lerp(timeScale, 0.22, rdt * 8); } else timeScale = lerp(timeScale, 1, rdt * 3);
   const dt = rdt * timeScale; nowT += dt;
-  if (playing) {
+  if (playing && $('pause').classList.contains('hide')) {
     // free crate refill
     if (S.free < freeMax()) { S.freeT += rdt; if (S.freeT >= freeIv()) { S.freeT = 0; S.free = Math.min(freeMax(), S.free + 1); } }
     // auto-buyer
@@ -890,10 +927,8 @@ function updateBench(dt) {
 }
 
 // ============================================================ BOOT
-const saved = load();
-S = saved || fresh(); S.table = S.table || [];
-$('tcont').classList.toggle('hide', !saved);
-if (saved) $('tmeta').textContent = `${fmtNum(S.opened)} crates opened · ${money(S.cash)} · ${grailCount()}/8 grails`;
+S = fresh(); S.table = [];
+refreshTitle();
 resize(); refreshConveyorCrates();
 $('loading').classList.add('hide');
 requestAnimationFrame(frame);

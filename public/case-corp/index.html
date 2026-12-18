@@ -63,10 +63,18 @@ kbd{font:600 12px Inter;background:rgba(255,255,255,.12);padding:1px 6px;border-
 .buyfx{animation:buyfx .35s ease-out}@keyframes buyfx{0%{box-shadow:0 0 0 0 rgba(255,201,51,.8)}100%{box-shadow:0 0 0 14px rgba(255,201,51,0)}}
 #grailbtn{display:flex;justify-content:center;gap:10px;padding:9px;border-radius:10px;background:#2a1d3d;color:var(--gold);font:700 17px var(--hd);letter-spacing:.08em;position:relative}
 #grailbtn span{position:absolute;right:14px}
-#bot{display:grid;grid-template-columns:1fr 1fr 46px;gap:7px}
+#bot{display:grid;grid-template-columns:1fr 1fr 42px 42px;gap:6px}
 #bot button{padding:10px 6px;border-radius:10px;font:700 15px var(--hd);letter-spacing:.05em;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;line-height:1.1}
 #bot .n{font:600 11px Inter;opacity:.75}
-#bcoll{background:#c98b2a;color:#fff6e0}#btro{background:#356a9a;color:#e8f2ff}#bset{background:#33404f;font-size:18px!important}
+#bcoll{background:#c98b2a;color:#fff6e0}#btro{background:#356a9a;color:#e8f2ff}#bset,#bpause{background:#33404f;font-size:17px!important}
+#tsl{display:flex;flex-direction:column;gap:10px;margin-top:20px;width:min(520px,90vw)}
+.slot2{display:grid;grid-template-columns:80px 1fr auto;gap:14px;align-items:center;padding:14px 16px;border-radius:12px;background:#1b2430;border:2px solid #2f3e54;text-align:left}
+.slot2.empty{opacity:.7}
+.slot2 .sn{font:700 15px var(--hd);color:var(--gold);letter-spacing:.08em}
+.slot2 .si{font:500 13px/1.5 Inter;color:#c9d2de}.slot2 .si b{color:var(--gold);font:700 15px var(--hd)}.slot2 .si span{color:var(--mute)}
+.slot2 .sb{display:flex;gap:6px}.slot2 .btn{padding:9px 14px;font-size:14px}
+#pause .card{max-width:380px;text-align:center}
+#pause .pb{display:flex;flex-direction:column;gap:10px;margin-top:20px}
 #opened{font:700 16px var(--hd);color:#8d99a9;letter-spacing:.06em;padding:0 4px}
 
 /* ---------- scene hud ---------- */
@@ -165,7 +173,7 @@ kbd{font:600 12px Inter;background:rgba(255,255,255,.12);padding:1px 6px;border-
     <div id="sub"></div>
     <div id="list"></div>
     <button id="grailbtn">GRAILS 0/8 <span>▶</span></button>
-    <div id="bot"><button id="bcoll">COLLECTION<span class="n">0/64</span></button><button id="btro">TROPHIES<span class="n">0/16</span></button><button id="bset" title="Settings">⚙</button></div>
+    <div id="bot"><button id="bcoll">COLLECTION<span class="n">0/64</span></button><button id="btro">TROPHIES<span class="n">0/16</span></button><button id="bset" title="Settings">⚙</button><button id="bpause" title="Pause (Esc)">⏸</button></div>
     <div id="opened">OPENED 0</div>
   </div>
   <div id="reelwrap"></div>
@@ -183,8 +191,9 @@ kbd{font:600 12px Inter;background:rgba(255,255,255,.12);padding:1px 6px;border-
   <div class="in">
     <h1>CASE<br>CORP</h1>
     <div class="tg">AURELIAN GROUP · INTAKE DIVISION</div>
-    <div class="bt"><button class="btn" id="tcont">CONTINUE</button><button class="btn" id="tnew">NEW GAME</button></div>
-    <div class="meta" id="tmeta"></div>
+    <div id="tmain"><div class="bt"><button class="btn" id="tcont">CONTINUE</button><button class="btn" id="tnew">NEW GAME</button><button class="btn ghost" id="tquit">QUIT</button></div>
+    <div class="meta" id="tmeta"></div></div>
+    <div id="tslots" class="hide"><h2 id="tsh" style="font:700 24px var(--hd);letter-spacing:.1em;margin-top:30px"></h2><div class="sub2" id="tsub" style="margin-top:4px"></div><div id="tsl"></div><button class="btn ghost" id="tback" style="margin-top:16px">BACK</button></div>
   </div>
 </div>
 <div id="coll" class="ov hide"><div class="card"><button class="x" data-close>Close · Esc</button><h2>COLLECTION</h2><div class="sub2">Every case has 8 items to find, plus one grail.</div><div id="collg"></div><div class="cb2" id="collb"></div></div></div>
@@ -193,6 +202,7 @@ kbd{font:600 12px Inter;background:rgba(255,255,255,.12);padding:1px 6px;border-
 <div id="set" class="ov hide"><div class="card" style="max-width:480px;text-align:center"><h2>SETTINGS</h2><div id="vol">Volume <input type="range" id="volr" min="0" max="1" step="0.05"></div><div class="sub2" style="margin-top:14px">Space: open · B: buy selected case · C (hold): clean cases</div><div style="display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap"><button class="btn ghost" id="sreset">Wipe save</button><button class="btn" data-close>Done</button></div></div></div>
 <div id="ending" class="ov hide"><div class="card" style="text-align:center;max-width:620px"><h2 style="color:var(--gold)">ALL EIGHT GRAILS</h2><div class="sub2" style="margin-top:14px;line-height:1.7">You carry the grails to Door 9. It opens before you knock.<br>SUPERVISOR: "Project MIDAS is complete. Thank you for your service, Opener. You may keep opening. You always do."</div><div style="margin-top:22px"><button class="btn" data-close>KEEP OPENING</button></div></div></div>
 <div id="cfm" class="ov hide" style="z-index:50"><div class="card" style="max-width:460px;text-align:center"><h2 id="cfmt"></h2><div class="sub2" id="cfmx" style="margin-top:10px;line-height:1.6"></div><div style="display:flex;gap:10px;justify-content:center;margin-top:22px"><button class="btn ghost" id="cfmn">CANCEL</button><button class="btn" id="cfmy" style="background:linear-gradient(180deg,#ff6b6b,#e2323e);color:#fff"></button></div></div></div>
+<div id="pause" class="ov hide"><div class="card"><h2>PAUSED</h2><div class="sub2" id="pslot"></div><div class="pb"><button class="btn" id="presume">RESUME</button><button class="btn ghost" id="psave">SAVE GAME</button><button class="btn ghost" id="pquit">QUIT TO MAIN MENU</button></div><div class="sub2" style="margin-top:14px;font-size:12px">The game also saves automatically every few seconds.</div></div></div>
 <div id="loading">LOADING</div>
 <script type="module" src="game.js"></script>
 </body>
