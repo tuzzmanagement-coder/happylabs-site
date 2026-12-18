@@ -2979,7 +2979,7 @@ const PILE=[-1.5,.34];const pileM=new THREE.MeshLambertMaterial({color:0xefe8dc}
 mk(new THREE.BoxGeometry(.3,.01,.38),new THREE.MeshLambertMaterial({color:0x0a3a22}),PILE[0],Y+.002,PILE[1]);
 {const lamp=new THREE.Group();lamp.position.set(0,0,0);tb.add(lamp);mk(new THREE.CylinderGeometry(.012,.012,1.8,6),GOLD,0,4.45,.45,lamp);mk(new THREE.ConeGeometry(.55,.42,24,1,true),new THREE.MeshStandardMaterial({color:0x2a5a3a,metalness:.3,roughness:.5,side:THREE.DoubleSide,emissive:0x061a0e}),0,3.4,.45,lamp);
 mk(new THREE.CylinderGeometry(.56,.56,.03,24),GOLD,0,3.2,.45,lamp);const bm=new THREE.MeshBasicMaterial({color:0xffffff});bm.color.setRGB(2.4,1.9,1.0);mk(new THREE.SphereGeometry(.12,12,8),bm,0,3.18,.45,lamp)}
-{const st=new THREE.Group();st.position.set(0,0,BB+.8);tb.add(st);mk(new THREE.CylinderGeometry(.24,.24,.09,20),leatherM2,0,.78,0,st);mk(new THREE.CylinderGeometry(.03,.03,.62,8),GOLD,0,.45,0,st);mk(new THREE.CylinderGeometry(.22,.24,.03,20),GOLD,0,.115,0,st)}
+{const st=new THREE.Group();st.position.set(0,0,BB+.8);tb.add(st);mk(new THREE.CylinderGeometry(.24,.24,.09,20),leatherM2,0,.78,0,st);mk(new THREE.CylinderGeometry(.03,.03,.62,8),GOLD,0,.46,0,st);mk(new THREE.CylinderGeometry(.22,.24,.03,20),GOLD,0,.152,0,st)}
 // ---------- dealer ----------
 const SKIN=L(0xe9b48e),WHITE=L(0xf4f2ee),VEST=new THREE.MeshLambertMaterial({color:0x7c1c3a}),PANT=L(0x1d1d21),SHOE=L(0x8a5a3c),HAIR=L(0xc4772a),HAIR2=L(0x9a5a1e),BEARD=L(0x8a4420),BTN=L(0xe8c9a0),EYEW=L(0xfafafa),IRIS=L(0x6a4a22),DK=L(0x1a1208);
 const dl=new THREE.Group();dl.position.set(0,.1,-.42);tb.add(dl);
@@ -4272,7 +4272,7 @@ for(let j=0;j<=NZ;j++){const z=-HL+L*j/NZ,t=yt(z),b=yb(z),yc=(t+b)/2,hh=(t-b)/2,
 for(let k=0;k<NR;k++){const th=k/NR*2*PI-PI/2,u=pw(Math.cos(th),2/nB),v=pw(Math.sin(th),2/nB);const y=yc+v*hh,f=1-tum*Math.max(0,v)*Math.max(0,v);pos.push(u*hw*f,y,z)}}
 for(let j=0;j<NZ;j++)for(let k=0;k<NR;k++){const a=j*NR+k,b=j*NR+(k+1)%NR,c=(j+1)*NR+(k+1)%NR,d=(j+1)*NR+k;idx.push(a,b,d,b,c,d)}
 // end caps
-for(const end of[0,1]){const j=end?NZ:0,z=-HL+L*j/NZ,t=yt(z),b=yb(z),ci=pos.length/3;pos.push(0,(t+b)/2,z+(end?.04:-.04));for(let k=0;k<NR;k++){const a=j*NR+k,bb=j*NR+(k+1)%NR;if(end)idx.push(ci,bb,a);else idx.push(ci,a,bb)}}
+for(const end of[0,1]){const j=end?NZ:0,z=-HL+L*j/NZ,t=yt(z),b=yb(z),ci=pos.length/3;pos.push(0,(t+b)/2,z+(end?.04:-.04));for(let k=0;k<NR;k++){const a=j*NR+k,bb=j*NR+(k+1)%NR;if(end)idx.push(ci,a,bb);else idx.push(ci,bb,a)}}
 const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(pos,3));bg.setIndex(idx);bg.computeVertexNormals();
 // greenhouse
 const C=S.cab,belt=z=>yt(z),zs=C.zs,ze=C.ze,zr1=C.zr1,zr2=C.zr2,roof=C.roof;
@@ -4398,11 +4398,11 @@ KEYS.forEach(k=>{const K=BUILT[k],L=per[k];if(!K||!L.length)return;for(const par
 inst(WG.tire,MAT.rubber,wheelI.tire);inst(WG.dark,MAT.dark,wheelI.dark);RIMS.forEach(r=>inst(WG[r[0]],MAT[r[1]],wheelI[r[0]]));
 
 // ---------------- snow: shallow plowed pocket around each car ----------------
-const pockets=CARS.filter(q=>q.nb).map(q=>({x:q.x,z:q.z,c:q.c,s:q.s,hl:(q.L||4.6)/2+.35,hw:(q.W||1.9)/2+.35}));
+const pockets=CARS.filter(q=>q.nb).map(q=>({x:q.x,z:q.z,c:q.c,s:q.s,hl:(q.L||4.6)/2+.35,hw:(q.W||1.9)/2+.35,side:hsh(q.x*.71,q.z*1.13)<.5?-1:1,base:.5+hsh(q.z*.37,q.x*.91)*.2}));
 const pocketCells=[];
 {for(const p of pockets){const R2=Math.max(p.hl,p.hw)+2.6,x0=Math.max(0,Math.floor((p.x-R2+H)/C)),x1=Math.min(N,Math.ceil((p.x+R2+H)/C)),z0=Math.max(0,Math.floor((p.z-R2+H)/C)),z1=Math.min(N,Math.ceil((p.z+R2+H)/C));
 for(let iy=z0;iy<=z1;iy++)for(let ix=x0;ix<=x1;ix++){const i=iy*W+ix;if(FZ[i])continue;const dx=-H+ix*C-p.x,dz=-H+iy*C-p.z,lx=dx*p.c-dz*p.s,lz=dx*p.s+dz*p.c;
-const ox=Math.max(0,Math.abs(lx)-p.hw),oz=Math.max(0,Math.abs(lz)-p.hl),d=Math.hypot(ox,oz);if(d>2.4)continue;const cap=.2+Math.pow(d/2.4,1.5)*2.3;pocketCells.push([i,cap])}}}
+const ox=Math.max(0,Math.abs(lx)-p.hw),oz=Math.max(0,Math.abs(lz)-p.hl),d=Math.hypot(ox,oz);if(d>2.4)continue;const sd=cl(lx*p.side/p.hw,-1,1),wv=.08*Math.sin(lz*2.3+p.x)+.05*Math.sin(lz*5.1+lx*3.7),base=cl(p.base+.22*sd+wv,.32,.95);const cap=base+Math.pow(d/2.4,1.5)*Math.max(0,2.5-base);pocketCells.push([i,cap])}}}
 function applyPockets(recount){let ch=false;for(const pc of pocketCells){const i=pc[0],cap=pc[1]*(1+.15*(typeof storm!=='undefined'?storm:0));if(D[i]>cap){D[i]=cap;paint(i);ch=true}}
 if(ch){pa.needsUpdate=true;g.attributes.color.needsUpdate=true;g.computeVertexNormals();try{if(window.__SD)window.__SD.dirty=1}catch(e){}}
 if(recount){let t=0;for(let i=0;i<V;i++)if(!FZ[i])t+=D[i];return t}return null}
