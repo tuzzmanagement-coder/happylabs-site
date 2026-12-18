@@ -350,61 +350,64 @@ function solveDenoms(U) {
 // ---------- progression ----------
 const CARRY = [40, 160, 600, 2000, 7000, 24000, 80000, 280000, 1e6, 3.5e6, 1.2e7];
 const TOOLS = [
-  { id: 'hands', name: 'Bare Hands', icon: 'hand', per: 1, int: 0.28, hold: false, radius: 0.3, costs: [0, 15, 90], desc: 'Pick up notes one at a time.' },
-  { id: 'handful', name: 'Handfuls', icon: 'glove', per: 6, int: 0.36, hold: false, radius: 0.45, costs: [20, 140, 900], desc: 'Grab a fistful of notes with each swipe.' },
-  { id: 'scoop', name: 'Cash Scoop', icon: 'scoop', per: 40, int: 0.48, hold: false, radius: 0.65, costs: [350, 2600, 18000], desc: 'A steel scoop pan. Shovels loose notes fast.' },
-  { id: 'shovel', name: 'Money Shovel', icon: 'shovel', per: 240, int: 0.6, hold: false, radius: 0.95, costs: [9000, 70000, 500000], desc: 'A wide grain shovel. Big bites out of the pile.' },
-  { id: 'vac', name: 'Cash Vac', icon: 'vac', per: 1500, int: 1, hold: true, radius: 1.3, costs: [400000, 3e6, 2.5e7], desc: 'Hold to suck notes straight into your bag.' },
-  { id: 'hose', name: 'Industrial Hose', icon: 'hose', per: 9000, int: 1, hold: true, radius: 1.9, costs: [2e8, 1.5e9, 8e9], desc: 'A trailer-mounted suction hose. Rips through layers.' },
-  { id: 'cannon', name: 'Suction Cannon', icon: 'cannon', per: 40000, int: 1, hold: true, radius: 2.8, costs: [2.5e10, 9e10, 2.2e11], desc: 'Experimental. Pulls entire drifts of cash at once.' },
+  { id: 'hands', name: 'Bare Hands', icon: 'hand', per: 1, int: 0.28, hold: false, radius: 0.3, costs: [0, 8, 50], desc: 'Pick up notes one at a time.' },
+  { id: 'handful', name: 'Handfuls', icon: 'glove', per: 6, int: 0.36, hold: false, radius: 0.45, costs: [10, 70, 400], desc: 'Grab a fistful of notes with each swipe.' },
+  { id: 'scoop', name: 'Cash Scoop', icon: 'scoop', per: 40, int: 0.48, hold: false, radius: 0.65, costs: [120, 800, 5000], desc: 'A steel scoop pan. Shovels loose notes fast.' },
+  { id: 'shovel', name: 'Money Shovel', icon: 'shovel', per: 240, int: 0.6, hold: false, radius: 0.95, costs: [1800, 12000, 80000], desc: 'A wide grain shovel. Big bites out of the pile.' },
+  { id: 'vac', name: 'Cash Vac', icon: 'vac', per: 1500, int: 1, hold: true, radius: 1.3, costs: [40000, 300000, 2e6], desc: 'Hold to suck notes straight into your bag.' },
+  { id: 'hose', name: 'Industrial Hose', icon: 'hose', per: 9000, int: 1, hold: true, radius: 1.9, costs: [1.5e7, 1e8, 7e8], desc: 'A trailer-mounted suction hose. Rips through layers.' },
+  { id: 'cannon', name: 'Suction Cannon', icon: 'cannon', per: 40000, int: 1, hold: true, radius: 2.8, costs: [3e9, 2e10, 1e11], desc: 'Experimental. Pulls entire drifts of cash at once.' },
 ];
 const TIER_MULT = 2.2;
-const TUBE = [0, 60, 500, 4000, 30000, 200000, 1e6];
+const TUBE = [0, 400, 3000, 20000, 120000, 600000, 3e6];
 
 // node defs: tab, x, y, max, costs(level index 0-based -> cost of buying level+1), req
 function geo(base, mult, n) { const a = []; for (let i = 0; i < n; i++) a.push(Math.round(base * Math.pow(mult, i))); return a; }
 const NODES = [
   // ---- UPGRADES ----
-  { id: 'carry', tab: 'upgrades', x: 0, y: 0, max: 10, icon: 'bag', name: 'Deep Pockets', costs: [12, 90, 700, 5500, 45000, 380000, 3.2e6, 2.8e7, 2.5e8, 2.4e9], req: [],
+  { id: 'carry', tab: 'upgrades', x: 0, y: 0, max: 10, icon: 'bag', name: 'Deep Pockets', costs: [6, 40, 250, 1500, 10000, 70000, 500000, 4e6, 3e7, 2.5e8], req: [],
     desc: l => `Carry more notes per trip.`, eff: l => `${fmtN(CARRY[l])} notes` },
-  { id: 'motor', tab: 'upgrades', x: -1.3, y: 1.1, max: 10, icon: 'counter', name: 'Counter Motor', costs: geo(12, 5.6, 10), req: [['carry', 1]],
-    desc: l => `Your money counter counts faster.`, eff: l => `${fmtN(25 * Math.pow(2.4, l))} notes/s` },
-  { id: 'grip', tab: 'upgrades', x: 0, y: 1.25, max: 5, icon: 'grip', name: 'Grip Strength', costs: geo(40, 14, 5), req: [['carry', 1]],
+  { id: 'motor', tab: 'upgrades', x: -1.3, y: 1.1, max: 10, icon: 'counter', name: 'Counter Motor', costs: geo(8, 4.2, 10), req: [['carry', 1]],
+    desc: l => `Your money counter counts faster.`, eff: l => `${fmtN(40 * Math.pow(2.4, l))} notes/s` },
+  { id: 'grip', tab: 'upgrades', x: 0, y: 1.25, max: 5, icon: 'grip', name: 'Grip Strength', costs: geo(25, 9, 5), req: [['carry', 1]],
     desc: l => `Every tool collects more per action.`, eff: l => `+${l * 30}% collect` },
-  { id: 'boots', tab: 'upgrades', x: 1.3, y: 1.1, max: 4, icon: 'boot', name: 'Running Shoes', costs: [80, 1500, 40000, 900000], req: [['carry', 1]],
+  { id: 'boots', tab: 'upgrades', x: 1.3, y: 1.1, max: 4, icon: 'boot', name: 'Running Shoes', costs: [30, 500, 9000, 150000], req: [['carry', 1]],
     desc: l => `Move faster around the vault.`, eff: l => `+${l * 18}% speed` },
-  { id: 'counters', tab: 'upgrades', x: -2.1, y: 2.3, max: 5, icon: 'counters', name: 'Extra Counter', costs: [4000, 90000, 2.5e6, 7e7, 2e9], req: [['motor', 2]],
+  { id: 'counters', tab: 'upgrades', x: -2.1, y: 2.3, max: 5, icon: 'counters', name: 'Extra Counter', costs: [800, 15000, 300000, 6e6, 1.5e8], req: [['motor', 2]],
     desc: l => `Install another counter on the bench.`, eff: l => `${l + 1} counters` },
-  { id: 'contract', tab: 'upgrades', x: -0.75, y: 2.45, max: 4, icon: 'contract', name: 'Better Contract', costs: [500, 60000, 8e6, 1.2e9], req: [['motor', 1]],
-    desc: l => `Negotiate a bigger cut of everything counted.`, eff: l => `${20 + l * 5}% cut` },
-  { id: 'reach', tab: 'upgrades', x: 0.75, y: 2.45, max: 4, icon: 'reach', name: 'Long Reach', costs: [300, 9000, 300000, 1e7], req: [['grip', 1]],
+  { id: 'contract', tab: 'upgrades', x: -0.75, y: 2.45, max: 4, icon: 'contract', name: 'Better Contract', costs: [150, 8000, 400000, 2e7], req: [['motor', 1]],
+    desc: l => `Negotiate a bigger cut of everything counted.`, eff: l => `${50 + l * 10}% cut` },
+  { id: 'reach', tab: 'upgrades', x: 0.75, y: 2.45, max: 4, icon: 'reach', name: 'Long Reach', costs: [100, 2500, 60000, 1.5e6], req: [['grip', 1]],
     desc: l => `Collect from further away.`, eff: l => `${(3.2 + l * 0.7).toFixed(1)} m reach` },
-  { id: 'luck', tab: 'upgrades', x: 2.1, y: 2.3, max: 5, icon: 'clover', name: 'Lucky Finds', costs: [700, 25000, 900000, 3e7, 1e9], req: [['boots', 1]],
+  { id: 'luck', tab: 'upgrades', x: 2.1, y: 2.3, max: 5, icon: 'clover', name: 'Lucky Finds', costs: [200, 6000, 150000, 4e6, 1e8], req: [['boots', 1]],
     desc: l => `Buried valuables are worth more.`, eff: l => `x${(1 + l * 0.75).toFixed(2)} valuables` },
-  { id: 'remote', tab: 'upgrades', x: 0, y: 3.6, max: 1, icon: 'remote', name: 'Remote Terminal', costs: [25000], req: [['contract', 1], ['reach', 1]],
+  { id: 'remote', tab: 'upgrades', x: 0, y: 3.6, max: 1, icon: 'remote', name: 'Remote Terminal', costs: [5000], req: [['contract', 1], ['reach', 1]],
     desc: l => `Open the upgrade terminal anywhere with [TAB].`, eff: l => l ? 'Unlocked' : 'Locked' },
-  { id: 'wall', tab: 'upgrades', x: -1.6, y: 3.7, max: 3, icon: 'wall', name: 'Counting Wall', costs: [3e8, 6e9, 6e10], req: [['counters', 3]],
+  { id: 'wall', tab: 'upgrades', x: -1.6, y: 3.7, max: 3, icon: 'wall', name: 'Counting Wall', costs: [3e7, 6e8, 1e10], req: [['counters', 3]],
     desc: l => `A wall of industrial counters. Massive throughput.`, eff: l => `x${Math.pow(3, l)} count speed` },
-  { id: 'magnet', tab: 'upgrades', x: 1.6, y: 3.7, max: 1, icon: 'eye', name: 'Treasure Sense', costs: [3e6], req: [['luck', 2]],
+  { id: 'magnet', tab: 'upgrades', x: 1.6, y: 3.7, max: 1, icon: 'eye', name: 'Treasure Sense', costs: [300000], req: [['luck', 2]],
     desc: l => `Buried valuables glow through the cash.`, eff: l => l ? 'Unlocked' : 'Locked' },
   // ---- TOOLS ----
   ...TOOLS.map((t, i) => ({ id: 't_' + t.id, tab: 'tools', x: i * 1.25, y: (i % 2) * 0.9, max: 3, icon: t.icon, name: t.name, costs: t.costs,
     req: i === 0 ? [] : [['t_' + TOOLS[i - 1].id, 1]], tool: t.id,
     desc: l => t.desc, eff: l => l ? `Tier ${['I', 'II', 'III'][l - 1]} · ${fmtN(t.per / t.int * Math.pow(TIER_MULT, l - 1))} notes/s` : 'Not owned' })),
   // ---- AUTOMATION ----
-  { id: 'tube', tab: 'automation', x: 0, y: 0, max: 6, icon: 'tube', name: 'Pneumatic Tube', costs: [1500, 40000, 1.2e6, 5e7, 2e9, 4e10], req: [['t_scoop', 1]],
+  { id: 'tube', tab: 'automation', x: 0, y: 0, max: 6, icon: 'tube', name: 'Pneumatic Tube', costs: [400, 9000, 150000, 3e6, 6e7, 1.5e9], req: [['t_scoop', 1]],
     desc: l => `Notes you collect are fired straight to the counter. No more trips.`, eff: l => `${fmtN(TUBE[l])} notes/s` },
-  { id: 'drones', tab: 'automation', x: 1.3, y: 1.0, max: 12, icon: 'drone', name: 'Counting Drones', costs: geo(6000, 2.7, 12), req: [['tube', 1]],
+  { id: 'drones', tab: 'automation', x: 1.3, y: 1.0, max: 12, icon: 'drone', name: 'Counting Drones', costs: geo(2500, 2.5, 12), req: [['tube', 1]],
     desc: l => `Drones dive into the pit and haul cash to the counter.`, eff: l => `${l} drones` },
-  { id: 'dspeed', tab: 'automation', x: 2.5, y: 2.0, max: 6, icon: 'bolt', name: 'Drone Motors', costs: geo(60000, 9, 6), req: [['drones', 2]],
+  { id: 'dspeed', tab: 'automation', x: 2.5, y: 2.0, max: 6, icon: 'bolt', name: 'Drone Motors', costs: geo(15000, 7, 6), req: [['drones', 2]],
     desc: l => `Drones fly and suck faster.`, eff: l => `x${Math.pow(1.6, l).toFixed(1)} drone speed` },
-  { id: 'dcap', tab: 'automation', x: 1.1, y: 2.25, max: 6, icon: 'tank', name: 'Drone Tanks', costs: geo(90000, 9, 6), req: [['drones', 2]],
+  { id: 'dcap', tab: 'automation', x: 1.1, y: 2.25, max: 6, icon: 'tank', name: 'Drone Tanks', costs: geo(20000, 7, 6), req: [['drones', 2]],
     desc: l => `Each drone carries more per trip.`, eff: l => `${fmtN(300 * Math.pow(2.2, l))} notes/trip` },
-  { id: 'crane', tab: 'automation', x: -1.3, y: 1.1, max: 3, icon: 'crane', name: 'Grab Crane', costs: [6e7, 2e9, 4e10], req: [['tube', 2], ['t_vac', 1]],
+  { id: 'crane', tab: 'automation', x: -1.3, y: 1.1, max: 3, icon: 'crane', name: 'Grab Crane', costs: [8e6, 2e8, 5e9], req: [['tube', 2], ['t_vac', 1]],
     desc: l => `A polar crane spans the pit and grabs huge bites of cash.`, eff: l => l ? `Tier ${['I', 'II', 'III'][l - 1]} · ${fmtN(craneRate(l, 0))} notes/s` : 'Not built' },
-  { id: 'hydraulics', tab: 'automation', x: -1.6, y: 2.3, max: 5, icon: 'gear', name: 'Crane Hydraulics', costs: geo(3e8, 5, 5), req: [['crane', 1]],
+  { id: 'hydraulics', tab: 'automation', x: -1.6, y: 2.3, max: 5, icon: 'gear', name: 'Crane Hydraulics', costs: geo(3e7, 5, 5), req: [['crane', 1]],
     desc: l => `The crane cycles faster.`, eff: l => `x${(1 + l * 0.5).toFixed(1)} crane speed` },
 ];
+// early items stay cheap; big-ticket items scale up so the run still lasts
+const COST_CURVE = { from: 3e4, pow: 0.32, cap: 5 };
+for (const n of NODES) n.costs = n.costs.map(c => Math.round(c * Math.min(COST_CURVE.cap, Math.max(1, Math.pow(c / COST_CURVE.from, COST_CURVE.pow)))));
 const NODE = Object.fromEntries(NODES.map(n => [n.id, n]));
 function craneRate(tier, hyd) { return tier ? 10000 * Math.pow(3, tier - 1) * (1 + hyd * 0.5) : 0; }
 
@@ -421,10 +424,10 @@ function deriveStats(up) {
   return {
     carry: CARRY[lv('carry')],
     speed: 4.4 * (1 + 0.18 * lv('boots')),
-    cut: 0.20 + 0.05 * lv('contract'),
+    cut: 0.50 + 0.10 * lv('contract'),
     reach: 3.2 + 0.7 * lv('reach'),
     grip: 1 + 0.3 * lv('grip'),
-    countRate: 25 * Math.pow(2.4, lv('motor')) * (1 + lv('counters')) * Math.pow(3, lv('wall')),
+    countRate: 40 * Math.pow(2.4, lv('motor')) * (1 + lv('counters')) * Math.pow(3, lv('wall')),
     luck: 1 + 0.75 * lv('luck'),
     tube: TUBE[lv('tube')],
     drones: lv('drones'), droneSpeed: Math.pow(1.6, lv('dspeed')), droneCap: 300 * Math.pow(2.2, lv('dcap')),
