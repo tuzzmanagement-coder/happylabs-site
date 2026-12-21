@@ -308,6 +308,7 @@ const PURITY = {0.75:'Impure', 1:'Normal', 1.5:'Pure', 2:'Pristine'};
 const CATS = [['logistics','Logistics'],['extraction','Extraction'],['processing','Processing'],['production','Production'],['advanced','Advanced'],['trade','Trade & Data']];
 const BUILD = [
   {id:'belt', name:'Conveyor Belt', cat:'logistics', cost:3, unlock:4, desc:'Moves items toward the arrows. Hold LMB and drag to lay a line; corners curve automatically.'},
+  {id:'bridge', name:'Conveyor Lift', cat:'logistics', cost:150, unlock:6, desc:'A belt ramp that climbs up and over other conveyors and comes back down on the far side. Place the entry, then walk along the arrow: the blueprint stretches after you (2 to 8 cells). Click again to drop the exit and it starts running.'},
   {id:'splitter', name:'Splitter', cat:'logistics', cost:60, unlock:5, desc:'Takes items from the back and shares them between front, left and right.'},
   {id:'sorter', name:'Smart Splitter', cat:'logistics', cost:250, unlock:9, desc:'Filtered splitter. Items matching its filter go out the front; everything else goes out left and right. Look at it and press F to set the filter.'},
   {id:'merger', name:'Merger', cat:'logistics', cost:60, unlock:5, desc:'Combines up to three belts (back, left, right) into one belt out the front.'},
@@ -543,7 +544,7 @@ function buildMaterials(){
 }
 
 // ================= geometry kit =================
-const _q=new THREE.Quaternion(), _e=new THREE.Euler(), _v=new THREE.Vector3(), _v2=new THREE.Vector3(), _s=new THREE.Vector3(), _m=new THREE.Matrix4();
+const _q=new THREE.Quaternion(), _q2=new THREE.Quaternion(), _e=new THREE.Euler(), _v=new THREE.Vector3(), _v2=new THREE.Vector3(), _s=new THREE.Vector3(), _m=new THREE.Matrix4();
 function boxUV(g, k=0.5){ const p=g.attributes.position, n=g.attributes.normal, uv=new Float32Array(p.count*2); for(let i=0;i<p.count;i++){ const ax=Math.abs(n.getX(i)), ay=Math.abs(n.getY(i)), az=Math.abs(n.getZ(i)); let u,v; if(ax>=ay&&ax>=az){ u=p.getZ(i); v=p.getY(i); } else if(ay>=az){ u=p.getX(i); v=p.getZ(i); } else { u=p.getX(i); v=p.getY(i); } uv[i*2]=u*k; uv[i*2+1]=v*k; } g.setAttribute('uv', new THREE.BufferAttribute(uv,2)); }
 function prep(g, keepUV){ g = g.index ? g.toNonIndexed() : g; for(const k of Object.keys(g.attributes)) if(!['position','normal','uv'].includes(k)) g.deleteAttribute(k); if(!g.attributes.normal) g.computeVertexNormals(); if(!keepUV || !g.attributes.uv) boxUV(g); return g; }
 class MB {
@@ -819,6 +820,39 @@ function beltParts(shape){
   return BELT_CACHE[shape] = [[surf,'belt'],[frame,'darkDS'],[trim,'orangeDS'],[steel,'steel']];
 }
 function beltGroup(shape, holo){ const g=new THREE.Group(); for(const [geo,mk] of beltParts(shape)){ const m=new THREE.Mesh(geo, holo||M[mk]); m.castShadow=!holo; m.receiveShadow=!holo; g.add(m); } return g; }
+
+// ---- conveyor lift (bridge) ----
+const LIFT_H=1.75, LIFT_MAX=8;
+const smoother=x=>{ x=Math.min(1,Math.max(0,x)); return x*x*x*(x*(x*6-15)+10); };
+function liftPath(n){ const L=(n+1)*CELL; const hf=s=>LIFT_H*Math.min(smoother(s/CELL), smoother((L-s)/CELL)); return t=>{ const s=t*L, e=0.01; return {x:0, z:H-s, tx:0, tz:-1, y:hf(s), sl:(hf(Math.min(L,s+e))-hf(Math.max(0,s-e)))/(2*e)}; }; }
+function sweepY(path, len, prof, closed, segs, vScale){
+  const n=prof.length, ring=closed?n+1:n, pos=[], uv=[], idx=[];
+  for(let i=0;i<=segs;i++){ const t=i/segs, P=path(t), rx=-P.tz, rz=P.tx; for(let j=0;j<ring;j++){ const pr=prof[j%n]; pos.push(P.x+rx*pr[0], pr[1]+P.y, P.z+rz*pr[0]); uv.push(j/(ring-1), t*len*vScale); } }
+  for(let i=0;i<segs;i++) for(let j=0;j<ring-1;j++){ const a=i*ring+j, b=a+ring; idx.push(a,b,a+1, a+1,b,b+1); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const LIFT_CACHE={};
+function liftParts(n){
+  if(LIFT_CACHE[n]) return LIFT_CACHE[n];
+  const path=liftPath(n), len=(n+1)*CELL, segs=(n+1)*14;
+  const surf=sweepY(path,len,[[-0.6,0.585],[0.6,0.585]],false,segs,1/1.5);
+  const strips=[[[-0.62,0.63],[-0.8,0.63]],[[-0.8,0.63],[-0.8,0.3]],[[-0.8,0.3],[0.8,0.3]],[[0.8,0.3],[0.8,0.63]],[[0.8,0.63],[0.62,0.63]],[[-0.62,0.63],[-0.62,0.56]],[[0.62,0.56],[0.62,0.63]],[[-0.6,0.56],[0.6,0.56]],
+    [[-0.8,0.63],[-0.8,0.95]],[[0.8,0.95],[0.8,0.63]]];
+  const frame=mergeGeometries(strips.map(p=>sweepY(path,len,p,false,segs,0.5)));
+  const trim=mergeGeometries([sweepY(path,len,[[-0.805,0.52],[-0.805,0.42]],false,segs,0.5), sweepY(path,len,[[0.805,0.42],[0.805,0.52]],false,segs,0.5), sweepY(path,len,[[-0.81,0.95],[-0.81,0.9]],false,segs,0.5), sweepY(path,len,[[0.81,0.9],[0.81,0.95]],false,segs,0.5)]);
+  const circ=r=>Array.from({length:10},(_,i)=>[Math.cos(i/10*Math.PI*2)*r, Math.sin(i/10*Math.PI*2)*r]);
+  const steelParts=[-0.71,0.71].map(x=>sweepY(path,len,circ(0.045).map(([a,b])=>[a+x,b+0.68]),true,segs,0.5));
+  const box=(w,h,d,x,y,z)=>{ const g=new THREE.BoxGeometry(w,h,d); g.translate(x,y,z); return g.toNonIndexed(); };
+  // support bents at every cell boundary where the deck is up high, legs just outside belt width
+  for(let i=1;i<=n;i++){ const t=i/(n+1), P=path(t), top=0.3+P.y; if(P.y<0.5) continue;
+    for(const sx of [-1.02,1.02]){ steelParts.push(box(0.14,top,0.14,sx,top/2,P.z)); steelParts.push(box(0.36,0.05,0.36,sx,0.025,P.z)); steelParts.push(box(0.28,0.06,0.04,sx*0.93,top-0.15,P.z)); }
+    steelParts.push(box(2.2,0.12,0.16,0,top-0.06,P.z)); }
+  // short posts under each ramp
+  for(const t of [0.7/(n+1), 1-0.7/(n+1)]){ const P=path(t), top=0.3+P.y; for(const sx of [-0.66,0.66]) steelParts.push(box(0.1,top,0.1,sx,top/2,P.z)); steelParts.push(box(1.5,0.05,0.3,0,0.025,P.z)); }
+  const steel=mergeGeometries(steelParts.map(g=>g.index?g.toNonIndexed():g).map(g=>{ if(!g.attributes.uv) boxUV(g); return g; }));
+  return LIFT_CACHE[n]=[[surf,'belt'],[frame,'darkDS'],[trim,'orangeDS'],[steel,'steel']];
+}
+function liftGroup(n, holo){ const g=new THREE.Group(); for(const [geo,mk] of liftParts(n)){ const m=new THREE.Mesh(geo, holo||M[mk]); m.castShadow=!holo; m.receiveShadow=!holo; g.add(m); } return g; }
 
 // ================= world =================
 const PITS = [
@@ -1259,7 +1293,7 @@ const ghosts={}; let ghostBelt=null, ghostBeltShape='';
 function getGhost(type){
   if(type==='belt') return null;
   if(ghosts[type]) return ghosts[type];
-  const g = type==='floor' ? (()=>{ const x=new THREE.Group(); x.add(new THREE.Mesh(new THREE.BoxGeometry(3,0.08,3).translate(0,0.04,0))); return x; })() : MODELS[type]();
+  const g = type==='bridge' ? liftGroup(2,HOLO_OK) : type==='floor' ? (()=>{ const x=new THREE.Group(); x.add(new THREE.Mesh(new THREE.BoxGeometry(3,0.08,3).translate(0,0.04,0))); return x; })() : MODELS[type]();
   g.traverse(m=>{ if(m.isMesh){ m.material=HOLO_OK; m.castShadow=false; m.receiveShadow=false; } });
   g.visible=false; scene.add(g); ghosts[type]=g; return g;
 }
@@ -1305,9 +1339,9 @@ const TOOL_COL=[0x9a958f,0xb2b8be,0xdfe5ea,0x8ec8ee];
 function updateToolLook(){ pickHeadMat.color.setHex(TOOL_COL[S.up.pick]); pickHeadMat.roughness = [0.55,0.38,0.25,0.18][S.up.pick]; }
 
 // ================= entities =================
-const ents=new Map(), floors=new Map();
+const ents=new Map(), floors=new Map(); const BELTISH=new Set(['belt','bridge','bridgeout']);
 const HB_GEO=new THREE.BoxGeometry(3,3.2,3), HB_MAT=new THREE.MeshBasicMaterial();
-const outDirs = e => e.type==='belt' ? [e.dir] : (e.type==='splitter'||e.type==='sorter') ? [e.dir,(e.dir+1)%4,(e.dir+3)%4] : e.type==='washer' ? [e.dir,(e.dir+1)%4] : (e.type==='dock'||e.type==='monitor') ? [] : [e.dir];
+const outDirs = e => (e.type==='belt'||e.type==='bridgeout') ? [e.dir] : e.type==='bridge' ? [] : (e.type==='splitter'||e.type==='sorter') ? [e.dir,(e.dir+1)%4,(e.dir+3)%4] : e.type==='washer' ? [e.dir,(e.dir+1)%4] : (e.type==='dock'||e.type==='monitor') ? [] : [e.dir];
 function outputsInto(src,cx,cz){ for(const d of outDirs(src)) if(src.cx+DIRS[d][0]===cx && src.cz+DIRS[d][1]===cz) return true; return false; }
 function beltShape(cx,cz,dir){
   const bk=(dir+2)%4, b=ents.get(key(cx+DIRS[bk][0],cz+DIRS[bk][1])); if(b && outputsInto(b,cx,cz)) return 'S';
@@ -1321,7 +1355,7 @@ function placeEntity(type,cx,cz,dir,free){
   if(type==='floor') return placeFloor(cx,cz,free);
   const e={type,cx,cz,dir,items:[],buf:{},q:[],out:[],outS:[],t:0,busy:null,cnt:0,flash:0,rr:0,status:'idle',tier:1,filter:null};
   if(type==='drill'||type==='heavydrill') e.pit=pitAt(cx,cz);
-  let m; if(type==='belt'){ e.shape=''; m=new THREE.Group(); } else m=MODELS[type]();
+  let m; if(type==='belt'){ e.shape=''; m=new THREE.Group(); } else if(type==='bridge'||type==='bridgeout') m=new THREE.Group(); else m=MODELS[type]();
   m.position.set(cx*CELL,0,cz*CELL); m.rotation.y=-dir*Math.PI/2; scene.add(m); e.mesh=m;
   const hb=new THREE.Mesh(HB_GEO,HB_MAT); hb.visible=false; hb.position.set(cx*CELL, type==='belt'?0.4:1.6, cz*CELL); if(type==='belt') hb.scale.y=0.3; hb.userData.ent=e; scene.add(hb); e.hb=hb; probeList.push(hb);
   ents.set(key(cx,cz),e); coverCell(cx,cz,1);
@@ -1333,6 +1367,30 @@ function placeEntity(type,cx,cz,dir,free){
 }
 function placeFloor(cx,cz,free){ const m=new THREE.Mesh(FLOOR_GEO, M.floor); m.receiveShadow=true; m.position.set(cx*CELL,0,cz*CELL); scene.add(m); m.userData.floor={cx,cz}; probeList.push(m); floors.set(key(cx,cz),m); coverCell(cx,cz,1); if(!free){ S.money-=BMAP.floor.cost; S.stats.built.floor=(S.stats.built.floor||0)+1; sfx.place(); } return null; }
 let FLOOR_GEO;
+let liftPending=null, liftHoloN=0, liftHoloOk=null;
+function liftSetHolo(e,n,ok){ if(liftHoloN===n && liftHoloOk===ok) return; liftHoloN=n; liftHoloOk=ok; while(e.mesh.children.length) e.mesh.remove(e.mesh.children[0]); for(const c of liftGroup(n, ok?HOLO_OK:HOLO_BAD).children) e.mesh.add(c); }
+function startLift(cx,cz,dir){ const e=placeEntity('bridge',cx,cz,dir,true); e.status='idle'; liftPending=e; liftHoloN=0; liftSetHolo(e,2,true); sfx.place(); spawnDust(new THREE.Vector3(cx*CELL,0.3,cz*CELL),4); return e; }
+function completeLift(e,n,free){
+  const d=DIRS[e.dir], bx=e.cx+d[0]*n, bz=e.cz+d[1]*n;
+  const b=placeEntity('bridgeout',bx,bz,e.dir,true); b.link=e; b.hb.userData.ent=e; b.status='ok';
+  e.link=b; e.span=n+1; e.n=n; e.path=liftPath(n); e.status='ok'; if(liftPending===e) liftPending=null;
+  while(e.mesh.children.length) e.mesh.remove(e.mesh.children[0]); for(const c of liftGroup(n).children) e.mesh.add(c.clone());
+  refreshAround(bx,bz); refreshAround(e.cx,e.cz);
+  if(!free){ S.money-=BMAP.bridge.cost; S.stats.built.bridge=(S.stats.built.bridge||0)+1; sfx.place(); spawnDust(new THREE.Vector3(bx*CELL,0.3,bz*CELL),6); floatText(`Conveyor Lift online · ${n-1} cell${n>2?'s':''} clear underneath`); }
+}
+function dropLift(){ const e=liftPending; if(!e) return; liftPending=null; scene.remove(e.mesh); scene.remove(e.hb); probeList.splice(probeList.indexOf(e.hb),1); ents.delete(key(e.cx,e.cz)); coverCell(e.cx,e.cz,-1); refreshAround(e.cx,e.cz); }
+function liftTarget(){
+  const e=liftPending, d=DIRS[e.dir]; const proj=((player.pos.x-e.cx*CELL)*d[0]+(player.pos.z-e.cz*CELL)*d[1])/CELL;
+  const raw=Math.round(proj)+1, n=Math.max(2,Math.min(LIFT_MAX,raw)), bx=e.cx+d[0]*n, bz=e.cz+d[1]*n;
+  let reason=null;
+  if(raw<2) reason='Walk along the arrow to stretch the lift';
+  else if(Math.abs(bx)>zoneN()||Math.abs(bz)>zoneN()) reason='Exit would be outside your land';
+  else if(blocked.has(key(bx,bz))) reason='Trade Depot is in the way';
+  else if(ents.has(key(bx,bz))) reason='Exit cell is occupied';
+  else if(pitAt(bx,bz)) reason='Resource pit in the way of the exit';
+  else if(S.money<BMAP.bridge.cost) reason='Need '+fmt(BMAP.bridge.cost);
+  return {kind:'place2', n, bx, bz, valid:!reason, reason, maxed:raw>LIFT_MAX};
+}
 const TIER_COL=[0,0,0x30d8ff,0xc060ff];
 function setTier(e,t){ e.tier=t; const ud=e.mesh.userData; if(ud.tierBadge){ e.mesh.remove(ud.tierBadge); ud.tierBadge=null; } if(t<2) return;
   const g=new THREE.Group(), mat=new THREE.MeshStandardMaterial({color:0x101010, emissive:TIER_COL[t], emissiveIntensity:4});
@@ -1354,6 +1412,7 @@ function setDir(e,d){ e.dir=d; e.mesh.rotation.y=-d*Math.PI/2; refreshAround(e.c
 function removeEnt(e){
   const refund=Math.floor(invested(e)*0.75);
   scene.remove(e.mesh); scene.remove(e.hb); probeList.splice(probeList.indexOf(e.hb),1); ents.delete(key(e.cx,e.cz)); coverCell(e.cx,e.cz,-1); refreshAround(e.cx,e.cz);
+  if(e.type==='bridge' && e.link){ const b=e.link; scene.remove(b.hb); probeList.splice(probeList.indexOf(b.hb),1); ents.delete(key(b.cx,b.cz)); coverCell(b.cx,b.cz,-1); refreshAround(b.cx,b.cz); }
   earn(refund,true); sfx.remove(); floatText(`Dismantled ${NAMES[e.type]}  +${fmt(refund)}`);
 }
 function removeFloor(f){ const k=key(f.cx,f.cz), m=floors.get(k); scene.remove(m); probeList.splice(probeList.indexOf(m),1); floors.delete(k); coverCell(f.cx,f.cz,-1); earn(Math.floor(BMAP.floor.cost*0.75),true); sfx.remove(); }
@@ -1362,13 +1421,15 @@ function accepts(t,item,src){
   switch(t.type){
     case 'belt': return t.items.length<2 && (t.items.length===0 || t.items[t.items.length-1].p>=0.5);
     case 'dock': return true;
+    case 'bridge': return !!t.link && (t.items.length===0 || t.items[t.items.length-1].p>=0.5/t.span);
+    case 'bridgeout': return false;
     case 'splitter': case 'merger': case 'sorter': return t.q.length<4;
     case 'monitor': return false;
     case 'storage': return t.q.length<300;
     default: return !!INGS[t.type] && INGS[t.type].has(item) && (t.buf[item]||0)<10;
   }
 }
-function give(t,item){ if(t.type==='belt') t.items.push({type:item,p:0,r:Math.random()*6.28}); else if(t.type==='dock') dockSell(t,item); else if(t.type==='splitter'||t.type==='merger'||t.type==='storage'||t.type==='sorter') t.q.push(item); else t.buf[item]=(t.buf[item]||0)+1; }
+function give(t,item){ if(t.type==='belt'||t.type==='bridge') t.items.push({type:item,p:0,r:Math.random()*6.28}); else if(t.type==='dock') dockSell(t,item); else if(t.type==='splitter'||t.type==='merger'||t.type==='storage'||t.type==='sorter') t.q.push(item); else t.buf[item]=(t.buf[item]||0)+1; }
 function tryPush(e,item,dir){ const t=ents.get(key(e.cx+DIRS[dir][0],e.cz+DIRS[dir][1])); if(t && accepts(t,item,e)){ give(t,item); return true; } return false; }
 let dockSfxT=0;
 function dockSell(e,item){ earn(ITEMS[item].p,true); rec('sold',item); rec('rev',item,ITEMS[item].p); S.stats.dockSold++; e.flash=1; if(time-dockSfxT>0.4){ dockSfxT=time; sfx.coin(0.2); } }
@@ -1381,7 +1442,9 @@ function simulate(dt){
       case 'drill': case 'heavydrill': { const iv=(e.type==='drill'?2.2:0.88)/(e.pit.p*dm*tierMul(e)); if(e.out.length<10){ e.t+=dt; if(e.t>=iv){ e.t=0; const ore=PIT_ORE[e.pit.t]; e.out.push(ore); rec('made',ore); e.burst=1; } } if(e.out.length && tryPush(e,e.out[0],e.dir)) e.out.shift(); e.status=e.out.length>=10?'blocked':'ok'; break; }
       case 'splitter': { if(e.q.length){ const outs=outDirs(e); for(let k=0;k<3;k++){ const d=outs[(e.rr+k)%3]; if(tryPush(e,e.q[0],d)){ e.q.shift(); e.rr=(e.rr+k+1)%3; break; } } } e.status=e.q.length>=4?'blocked':e.q.length?'ok':'idle'; break; }
       case 'merger': case 'storage': { if(e.q.length && tryPush(e,e.q[0],e.dir)) e.q.shift(); e.status = e.type==='storage' ? (e.q.length>=300?'blocked':e.q.length?'ok':'idle') : (e.q.length>=4?'blocked':e.q.length?'ok':'idle'); break; }
-      case 'dock': case 'monitor': e.status='ok'; break;
+      case 'dock': case 'monitor': case 'bridgeout': e.status='ok'; break;
+      case 'bridge': { if(!e.link) break; const its=e.items, sp=e.span, gap=0.5/sp; for(let i=0;i<its.length;i++){ const mx=i===0?1:its[i-1].p-gap; its[i].p=Math.min(its[i].p+bs*dt/sp,mx); }
+        if(its.length && its[0].p>=1){ const b=e.link, t=ents.get(key(b.cx+DIRS[e.dir][0],b.cz+DIRS[e.dir][1])); if(t && accepts(t,its[0].type,b)){ give(t,its[0].type); its.shift(); } } e.status='ok'; break; }
       case 'sorter': { if(e.q.length){ const it=e.q[0]; let ok=false; if(e.filter && it===e.filter) ok=tryPush(e,it,e.dir); else { const sides=e.filter?[(e.dir+1)%4,(e.dir+3)%4]:outDirs(e); for(let k=0;k<sides.length;k++){ const d=sides[(e.rr+k)%sides.length]; if(tryPush(e,it,d)){ ok=true; e.rr=(e.rr+k+1)%sides.length; break; } } } if(ok) e.q.shift(); } e.status=e.q.length>=4?'blocked':e.q.length?'ok':'idle'; break; }
       default: {
         if(!e.busy && e.out.length<20 && e.outS.length<20){ const r=recipeReady(e); if(r){ for(const [i,n] of Object.entries(r.in)) e.buf[i]-=n; e.busy=r; e.t=0; } }
@@ -1405,6 +1468,9 @@ function updateVisuals(dt){
   for(const e of ents.values()){
     const ud=e.mesh.userData;
     if(e.type==='belt'){ for(const it of e.items){ const P=e.path(it.p); entWorld(e,P.x,P.z,_v); _v.y=0.585; const m=itemMesh[it.type], i=counts[it.type]++; if(i>=3000) continue; _m.compose(_v,_q.setFromAxisAngle(_s.set(0,1,0),it.r - e.dir*Math.PI/2 + Math.atan2(P.tx,P.tz)),_s.set(1,1,1)); m.setMatrixAt(i,_m); } continue; }
+    if(e.type==='bridge'){ if(e.link){ for(const it of e.items){ const P=e.path(it.p); entWorld(e,P.x,P.z,_v); _v.y=0.585+P.y; const m=itemMesh[it.type], i=counts[it.type]++; if(i>=3000) continue;
+        _q.setFromAxisAngle(_s.set(0,1,0),-e.dir*Math.PI/2); _q2.setFromAxisAngle(_s.set(1,0,0),Math.atan(P.sl)); _q.multiply(_q2); _q2.setFromAxisAngle(_s.set(0,1,0),it.r+Math.PI); _q.multiply(_q2); _m.compose(_v,_q,_s.set(1,1,1)); m.setMatrixAt(i,_m); } } continue; }
+    if(e.type==='bridgeout') continue;
     const on = e.status==='ok';
     if(ud.spin && on){ ud.spin.rotation.y += dt*(e.type==='heavydrill'?14:9); ud.spin.position.y = (e.type==='heavydrill'?2.25:2.0)+Math.sin(time*7)*0.03; }
     if(e.burst){ e.burst=0; const p=new THREE.Vector3(e.cx*CELL,0.8,e.cz*CELL); spawnChips(p,3); if(Math.random()<0.5) spawnDust(p,1); }
@@ -1483,6 +1549,7 @@ function canPlace(type,cx,cz){
 }
 function getContext(ndc){
   ray.setFromCamera(ndc,camera);
+  if(mode==='place' && liftPending){ if(placeType!=='bridge') dropLift(); else return liftTarget(); }
   if(mode==='place'){
     const p=new THREE.Vector3(); if(!ray.ray.intersectPlane(groundPlane,p) || p.distanceTo(camera.position)>26) return {kind:'place', valid:false, reason:'Aim at the ground'};
     let cx=Math.round(p.x/CELL), cz=Math.round(p.z/CELL);
@@ -1498,14 +1565,15 @@ function getContext(ndc){
   if(u.ent){ const e=u.ent; if(h.distance>8) return {kind:'info', ent:e};
     if(e.type==='monitor') return {kind:'monitor', ent:e};
     if(INGS[e.type] && [...INGS[e.type]].some(i=>S.inv[i]>0)) return {kind:'load', ent:e};
-    if(e.type==='belt' && e.items.length){ let bi=-1, bd=0.5; e.items.forEach((it,i)=>{ const P=e.path(it.p); entWorld(e,P.x,P.z,_v2); _v2.y=0.72; const d=ray.ray.distanceToPoint(_v2); if(d<bd){ bd=d; bi=i; } }); if(bi>=0) return {kind:'collect', ent:e, item:bi}; return {kind:'info', ent:e}; }
-    if(e.type!=='belt' && e.type!=='dock' && e.out.length+e.outS.length+(e.type==='storage'?e.q.length:0)>0) return {kind:'collect', ent:e};
+    if((e.type==='belt'||e.type==='bridge') && e.items.length){ let bi=-1, bd=0.5; e.items.forEach((it,i)=>{ const P=e.path(it.p); entWorld(e,P.x,P.z,_v2); _v2.y=0.72+(P.y||0); const d=ray.ray.distanceToPoint(_v2); if(d<bd){ bd=d; bi=i; } }); if(bi>=0) return {kind:'collect', ent:e, item:bi}; return {kind:'info', ent:e}; }
+    if(e.type!=='belt' && e.type!=='bridge' && e.type!=='dock' && e.out.length+e.outS.length+(e.type==='storage'?e.q.length:0)>0) return {kind:'collect', ent:e};
     return {kind:'info', ent:e}; }
   return {kind:'none'};
 }
 const lc = s => s.toLowerCase();
 function needText(e){ const rs=RECIPES[e.type]; const r=rs[e.rr%rs.length]; return Object.entries(r.in).filter(([i,n])=>(e.buf[i]||0)<n).map(([i])=>ITEMS[i].n).join(' + '); }
 function statusInfo(e){
+  if(e.type==='bridge') return e.link ? ['ok', `Spans ${e.n} cells · `+(e.items.length?`${e.items.length} item${e.items.length>1?'s':''} in transit`:'Empty')] : ['warn','Waiting for an exit'];
   if(e.type==='belt') return ['ok', e.items.length?`${e.items.length} item${e.items.length>1?'s':''} in transit`:'Empty'];
   if(e.type==='dock') return ['ok','Selling deliveries'];
   if(e.type==='monitor') return ['ok','Factory dashboard online'];
@@ -1520,7 +1588,8 @@ function statusInfo(e){
 const outSummary = e => { const c={}; for(const i of [...e.out,...e.outS,...(e.type==='storage'?e.q:[]),...e.items.map(x=>x.type)]) c[i]=(c[i]||0)+1; return c; };
 function describe(c){
   switch(c.kind){
-    case 'place': { const b=BMAP[placeType]; return c.valid ? {a:`Place ${b.name}`, k:'LMB', s:`${fmt(b.cost)}  ·  R rotate${placeType==='belt'?'  ·  drag to lay a line':''}`, on:true} : {a:c.reason, bad:true, s:'R rotate  ·  Q cancel'}; }
+    case 'place2': return c.valid ? {a:`Place lift exit · spans ${c.n} cells`, k:'LMB', s:`${fmt(BMAP.bridge.cost)}  ·  ${c.maxed?'Max length reached':'walk to stretch'}  ·  Q cancel`, on:true} : {a:c.reason, bad:true, s:'Walk along the arrow  ·  Q cancel'};
+    case 'place': { const b=BMAP[placeType]; return c.valid ? {a:placeType==='bridge'?'Place lift entry':`Place ${b.name}`, k:'LMB', s:`${fmt(b.cost)}  ·  R rotate${placeType==='belt'?'  ·  drag to lay a line':placeType==='bridge'?'  ·  then walk to stretch it':''}`, on:true} : {a:c.reason, bad:true, s:'R rotate  ·  Q cancel'}; }
     case 'mine': return {a:'Mine', k:'LMB', s:`${PIT_NAME[c.pit.t]}  ·  ${PURITY[c.pit.p]}  ·  hold to keep mining`, on:true};
     case 'sell': { const v=IK.reduce((a,k)=>a+S.inv[k]*ITEMS[k].p,0); return v ? {a:`Sell all  ${fmt(v)}`, k:'LMB', s:'Trade Depot terminal', on:true} : {a:'Trade Depot', s:'Nothing to sell. Go mine some rock.'}; }
     case 'load': { const its=[...INGS[c.ent.type]].filter(i=>S.inv[i]>0).map(i=>`${S.inv[i]} ${ITEMS[i].n}`).join(', '); return {a:`Load ${its}`, k:'LMB', s:NAMES[c.ent.type], on:true}; }
@@ -1543,7 +1612,9 @@ function doAction(first){
   const c=getContext(aimNdc());
   switch(c.kind){
     case 'mine': if(swingCd<=0) swing(c); break;
+    case 'place2': if(!first) break; if(!c.valid){ sfx.error(); floatText(c.reason,true); break; } completeLift(liftPending,c.n,false); gunKick=1; break;
     case 'place':
+      if(placeType==='bridge' && c.valid){ if(first){ startLift(c.cx,c.cz,S.rot); gunKick=1; } break; }
       if(!c.valid){ if(first){ sfx.error(); floatText(c.reason,true); } break; }
       if(first || (placeType==='belt' && c.key!==lastPlaceKey)){
         if(placeType==='belt' && dragPrev){ const dx=c.cx-dragPrev.cx, dz=c.cz-dragPrev.cz; if(Math.abs(dx)+Math.abs(dz)===1){ const d=DIRS.findIndex(v=>v[0]===dx&&v[1]===dz); S.rot=d; const pe=ents.get(key(dragPrev.cx,dragPrev.cz)); if(pe && pe.type==='belt' && pe.drag) setDir(pe,d); } }
@@ -1568,8 +1639,8 @@ function load(e){ let t=0; for(const i of INGS[e.type]){ const n=Math.min(S.inv[
 function pickBeltItem(e,i){ const it=e.items[i]; if(!it) return; if(invCount()>=bagCap()){ if(!collect.warned || time-collect.warned>1){ collect.warned=time; floatText('Backpack full',true); sfx.error(); } return; } e.items.splice(i,1); S.inv[it.type]++; floatText('+1 '+ITEMS[it.type].n); sfx.tick(); }
 function collect(e){ if(e.type==='belt' && !e.items.length) return; let space=bagCap()-invCount(); if(space<=0){ if(!collect.warned || time-collect.warned>1){ collect.warned=time; floatText('Backpack full',true); sfx.error(); } return; } const got={}; const take=arr=>{ while(space>0 && arr.length){ const it=arr.shift(); S.inv[it]++; got[it]=(got[it]||0)+1; space--; } }; take(e.out); take(e.outS); if(e.type==='storage') take(e.q); if(e.type==='belt'){ while(space>0 && e.items.length){ const it=e.items.pop(); S.inv[it.type]++; got[it.type]=(got[it.type]||0)+1; space--; } } floatText('+ '+Object.entries(got).map(([k,n])=>`${n} ${ITEMS[k].n}`).join(', ')); sfx.chunk(); }
 
-function enterPlace(type){ mode='place'; placeType=type; lastPlaceType=type; grid.visible=true; closeMenu(); drawGunScreen(BMAP[type].name.replace('Conveyor ',''),'#30d8ff'); updateModeBar(); }
-function cancelMode(){ if(mode==='play') return; mode='play'; placeType=null; for(const g of Object.values(ghosts)) g.visible=false; if(ghostBelt) ghostBelt.visible=false; arrowGroup.visible=false; grid.visible=false; updateModeBar(); }
+function enterPlace(type){ dropLift(); mode='place'; placeType=type; lastPlaceType=type; grid.visible=true; closeMenu(); drawGunScreen(BMAP[type].name.replace('Conveyor ',''),'#30d8ff'); updateModeBar(); }
+function cancelMode(){ dropLift(); if(mode==='play') return; mode='play'; placeType=null; for(const g of Object.values(ghosts)) g.visible=false; if(ghostBelt) ghostBelt.visible=false; arrowGroup.visible=false; grid.visible=false; updateModeBar(); }
 function toggleRemove(){ if(mode==='remove'){ cancelMode(); return; } cancelMode(); mode='remove'; drawGunScreen('Dismantle','#ff5a4a'); updateModeBar(); }
 function rotate(){ if(mode!=='place') return; S.rot=(S.rot+1)%4; sfx.tick(); }
 function updateModeBar(){
@@ -1645,7 +1716,7 @@ function renderInspect(c){
   if(e.type==='drill'||e.type==='heavydrill'){ const rate=60/((e.type==='drill'?2.2:0.88)/(e.pit.p*upv('drillspd')*tierMul(e))); h+=`<div class="isec">${PIT_NAME[e.pit.t]} · ${PURITY[e.pit.p]}<br><span class="mono" style="color:var(--ink)">${rate.toFixed(1)} ${ITEMS[PIT_ORE[e.pit.t]].n}/min</span></div>`; }
   if(RECIPES[e.type]){ const ins=Object.entries(e.buf).filter(([,n])=>n>0); h+=`<div class="isec">INPUT</div><div class="ichips">${ins.length?ins.map(([k,n])=>chip(k,n)).join(''):'<span style="color:var(--mut)">empty</span>'}</div>`; if(e.busy) h+=`<div class="ibar"><div style="width:${Math.min(100,e.t/(e.busy.t/(upv('proc')*tierMul(e)))*100)}%"></div></div>`; }
   const o=outSummary(e); if(Object.keys(o).length) h+=`<div class="isec">OUTPUT READY</div><div class="ichips">${Object.entries(o).slice(0,6).map(([k,n])=>chip(k,n)).join('')}</div>`;
-  if(e.type==='belt' && e.items.length) h+=`<div class="ichips" style="margin-top:6px">${e.items.map(i=>chip(i.type,1)).join('')}</div>`;
+  if((e.type==='belt'||e.type==='bridge') && e.items.length) h+=`<div class="ichips" style="margin-top:6px">${e.items.map(i=>chip(i.type,1)).join('')}</div>`;
   el.innerHTML=h; el.classList.remove('hidden');
 }
 function renderHotbar(){ const slots=[['1','Pickaxe','t_pick',mode==='play'],['2','Build',`t_gun`,mode==='place'],['3','Dismantle','t_gun',mode==='remove']]; $('hotbar').innerHTML=slots.map(([k,t,img,on])=>`<div class="slot p${on?' on':''}"><span class="k">${k}</span><img src="${THUMB[img]||''}"><span class="t">${t}</span></div>`).join(''); }
@@ -1658,7 +1729,8 @@ function updateContextUI(){
   for(const [t,g] of Object.entries(ghosts)) if(t!==placeType) g.visible=false;
   if(ghostBelt && placeType!=='belt') ghostBelt.visible=false;
   arrowGroup.visible=false;
-  if(mode==='place' && c.cx!==undefined){
+  if(c.kind==='place2'){ for(const g of Object.values(ghosts)) g.visible=false; liftSetHolo(liftPending,c.n,c.valid); arrowGroup.visible=true; arrowGroup.userData.mats.am; const m=arrowMeshes[0]; m.visible=true; m.material=arrowGroup.userData.mats.am; const d=liftPending.dir; m.position.set(c.bx*CELL+DIRS[d][0]*1.85,1.0,c.bz*CELL+DIRS[d][1]*1.85); m.rotation.set(0,-d*Math.PI/2,0); for(let i=1;i<arrowMeshes.length;i++) arrowMeshes[i].visible=false; }
+  else if(mode==='place' && c.cx!==undefined){
     const mat=c.valid?HOLO_OK:HOLO_BAD;
     let g;
     if(placeType==='belt'){ const sh=ents.has(c.key)?'S':beltShape(c.cx,c.cz,S.rot); if(!ghostBelt || ghostBeltShape!==sh){ if(ghostBelt) scene.remove(ghostBelt); ghostBelt=beltGroup(sh,HOLO_OK); ghostBeltShape=sh; scene.add(ghostBelt); } g=ghostBelt; }
@@ -1745,7 +1817,7 @@ function closeDash(){ if(!dashOpen) return; dashOpen=false; $('dash').classList.
 function machineIssue(e){ const [cls,txt]=statusInfo(e); return cls==='ok'?null:{cls,txt}; }
 function renderDash(){
   const made_=rateSum('made'), sold_=rateSum('sold'), rev_=rateSum('rev'); const keys_=[...new Set([...Object.keys(made_),...Object.keys(sold_)])].sort((a,b)=>(rev_[b]||0)-(rev_[a]||0)||(made_[b]||0)-(made_[a]||0));
-  const ms=[...ents.values()].filter(e=>e.type!=='belt'), on=ms.filter(e=>e.status==='ok').length;
+  const ms=[...ents.values()].filter(e=>!BELTISH.has(e.type)), on=ms.filter(e=>e.status==='ok').length;
   const byType={}; for(const e of ms){ const t=byType[e.type]||(byType[e.type]={n:0,ok:0,idle:0,bad:0,mk2:0,mk3:0}); t.n++; const st=statusInfo(e)[0]; if(st==='ok') t.ok++; else if(st==='warn') t.idle++; else t.bad++; if(e.tier===2) t.mk2++; if(e.tier===3) t.mk3++; }
   const alerts=ms.map(e=>({e,iss:machineIssue(e)})).filter(a=>a.iss && a.e.type!=='dock' && a.e.type!=='monitor').sort((a,b)=>(a.iss.cls==='bad'?0:1)-(b.iss.cls==='bad'?0:1)||Math.hypot(a.e.cx*CELL-player.pos.x,a.e.cz*CELL-player.pos.z)-Math.hypot(b.e.cx*CELL-player.pos.x,b.e.cz*CELL-player.pos.z)).slice(0,14);
   const er=eraOf(Math.min(S.obj,OBJ.length-1)), img=k=>`<img src="${THUMB['i_'+k]}">`;
@@ -1764,7 +1836,7 @@ function drawMonitor(){ if(!MON_CTX) return; const g=MON_CTX, W=512, H=310; g.fi
   g.fillStyle='#ff8c1a'; g.font='700 24px "Chakra Petch", sans-serif'; g.fillText('FACTORY STATUS',22,40); g.fillStyle='#8f99a4'; g.font='600 16px "JetBrains Mono", monospace'; const er=eraOf(Math.min(S.obj,OBJ.length-1)); g.fillText(`ERA ${er+1} · ${ERAS[er].n.toUpperCase()}`,22,64);
   g.fillStyle='#58e08f'; g.font='700 44px "JetBrains Mono", monospace'; g.fillText(fmt(rateNow())+'/min',22,118);
   const mx=Math.max(1,...sparkHist); g.beginPath(); sparkHist.forEach((v,i)=>{ const x=22+i/(sparkHist.length-1)*(W-44), y=270-(v/mx)*120; i?g.lineTo(x,y):g.moveTo(x,y); }); g.strokeStyle='#58e08f'; g.lineWidth=3; g.stroke();
-  const ms=[...ents.values()].filter(e=>e.type!=='belt'), on=ms.filter(e=>e.status==='ok').length; g.fillStyle='#e9edf1'; g.font='600 18px "JetBrains Mono", monospace'; g.fillText(`${on}/${ms.length} ONLINE`,W-210,40);
+  const ms=[...ents.values()].filter(e=>!BELTISH.has(e.type)), on=ms.filter(e=>e.status==='ok').length; g.fillStyle='#e9edf1'; g.font='600 18px "JetBrains Mono", monospace'; g.fillText(`${on}/${ms.length} ONLINE`,W-210,40);
   MON_TEX.needsUpdate=true; }
 
 // ================= audio =================
@@ -1910,12 +1982,14 @@ addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; actionRelease(
 
 // ================= save =================
 const SAVE_KEY='strata_save_v2';
-function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify({S, ents:[...ents.values()].map(e=>[e.type,e.cx,e.cz,e.dir,e.tier||1,e.filter||null]), floors:[...floors.values()].map(m=>[m.userData.floor.cx,m.userData.floor.cz]), p:[player.pos.x,player.pos.y,player.pos.z,player.yaw,player.pitch]})); }catch(e){} }
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify({S, ents:[...ents.values()].filter(e=>e.type!=='bridgeout' && !(e.type==='bridge' && !e.link)).map(e=>[e.type,e.cx,e.cz,e.dir,e.tier||1,e.type==='bridge'?e.n:(e.filter||null)]), floors:[...floors.values()].map(m=>[m.userData.floor.cx,m.userData.floor.cz]), p:[player.pos.x,player.pos.y,player.pos.z,player.yaw,player.pitch]})); }catch(e){} }
 function loadSave(){ try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)); if(!d||!d.S) return false;
   Object.assign(S,d.S); S.inv=Object.assign(Object.fromEntries(IK.map(k=>[k,0])),d.S.inv); S.up=Object.assign({pick:0,bag:0,land:0,drillspd:0,beltspd:0,proc:0},d.S.up); S.stats=Object.assign({mined:0,sold:0,earned:0,dockSold:0,built:{},made:{}},d.S.stats);
   for(const [cx,cz] of d.floors||[]) if(!floors.has(key(cx,cz))) placeFloor(cx,cz,true);
-  const pend=[]; for(const [t,cx,cz,dir,tier,filter] of d.ents||[]) if((MODELS[t]||t==='belt') && !ents.has(key(cx,cz))){ const e=placeEntity(t,cx,cz,dir,true); if(e){ if(tier>1) setTier(e,tier); if(filter) pend.push([e,filter]); } }
-  for(const [e,f] of pend) setFilter(e,f); rebuildGrid();
+  const pend=[], lifts=[]; for(const [t,cx,cz,dir,tier,filter] of d.ents||[]) if(t==='bridge'){ lifts.push([cx,cz,dir,filter]); } else if((MODELS[t]||t==='belt') && !ents.has(key(cx,cz))){ const e=placeEntity(t,cx,cz,dir,true); if(e){ if(tier>1) setTier(e,tier); if(filter) pend.push([e,filter]); } }
+  for(const [e,f] of pend) setFilter(e,f);
+  for(const [cx,cz,dir,n] of lifts){ const bx=cx+DIRS[dir][0]*n, bz=cz+DIRS[dir][1]*n; if(!n || ents.has(key(cx,cz)) || ents.has(key(bx,bz))) continue; const e=placeEntity('bridge',cx,cz,dir,true); completeLift(e,n,true); }
+  rebuildGrid();
   if(d.p){ player.pos.set(d.p[0],d.p[1],d.p[2]); player.yaw=d.p[3]; player.pitch=d.p[4]; } shownMoney=S.money; return true; }catch(e){ console.warn(e); return false; } }
 const hasSave=(()=>{ try{ return !!localStorage.getItem(SAVE_KEY); }catch(e){ return false; } })();
 setInterval(()=>{ if(started) save(); },5000);
@@ -1932,7 +2006,7 @@ function makeThumb(obj, size=192, pad=1.35){
   renderer.setScissorTest(false); renderer.setViewport(0,0,innerWidth,innerHeight); renderer.toneMappingExposure=ex; ts.remove(obj); return out.toDataURL('image/png');
 }
 function buildThumbs(){
-  for(const b of BUILD){ let o; if(b.id==='belt') o=beltGroup('L'); else if(b.id==='floor'){ o=new THREE.Mesh(FLOOR_GEO,M.floor); } else o=MODELS[b.id](); THUMB['m_'+b.id]=makeThumb(o); }
+  for(const b of BUILD){ let o; if(b.id==='belt') o=beltGroup('L'); else if(b.id==='bridge') o=liftGroup(2); else if(b.id==='floor'){ o=new THREE.Mesh(FLOOR_GEO,M.floor); } else o=MODELS[b.id](); THUMB['m_'+b.id]=makeThumb(o); }
   for(const k of IK){ const m=new THREE.Mesh(ITEM_GEOS[k],ITEM_MATS[k]); THUMB['i_'+k]=makeThumb(m,96,1.1); }
   const p=tools.pick.clone(); p.rotation.set(0,0,0.6); p.scale.setScalar(1); THUMB.t_pick=makeThumb(p,128,1.0);
   const g=tools.gun.clone(); g.rotation.set(0,Math.PI/2,0); THUMB.t_gun=makeThumb(g,128,1.0);
@@ -2014,7 +2088,7 @@ function loop(now){
     swingCd-=dt; if(actHeld&&!menuOpen&&!dashOpen&&!pickerFor) doAction(false);
     ringDt=dt; simulate(dt); rateTick(dt); updateVisuals(dt); updateContextUI(); updateHUD(dt); checkObjectives(); updateNav();
     dashTimer+=dt; if(dashTimer>1){ dashTimer=0; if(dashOpen) renderDash(); if(S.stats.hasMonitor) drawMonitor(); }
-    if(hum){ let busy=0; for(const e of ents.values()) if(e.status==='ok' && e.type!=='belt' && Math.hypot(e.cx*CELL-player.pos.x,e.cz*CELL-player.pos.z)<20) busy++; hum.gain.value += (Math.min(0.06,busy*0.012)-hum.gain.value)*0.05; }
+    if(hum){ let busy=0; for(const e of ents.values()) if(e.status==='ok' && !BELTISH.has(e.type) && Math.hypot(e.cx*CELL-player.pos.x,e.cz*CELL-player.pos.z)<20) busy++; hum.gain.value += (Math.min(0.06,busy*0.012)-hum.gain.value)*0.05; }
   } else { player.yaw+=dt*0.03; camera.rotation.set(-0.08,player.yaw,0); updateVisuals(dt); }
   sun.position.copy(camera.position).addScaledVector(sunDir,200); sun.target.position.copy(camera.position);
   if(flarePass){ camera.getWorldDirection(_v2); const facing=_v2.dot(sunDir); _v.copy(camera.position).addScaledVector(sunDir,1000).project(camera);
