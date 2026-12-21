@@ -1432,7 +1432,7 @@ function accepts(t,item,src){
 function give(t,item){ if(t.type==='belt'||t.type==='bridge') t.items.push({type:item,p:0,r:Math.random()*6.28}); else if(t.type==='dock') dockSell(t,item); else if(t.type==='splitter'||t.type==='merger'||t.type==='storage'||t.type==='sorter') t.q.push(item); else t.buf[item]=(t.buf[item]||0)+1; }
 function tryPush(e,item,dir){ const t=ents.get(key(e.cx+DIRS[dir][0],e.cz+DIRS[dir][1])); if(t && accepts(t,item,e)){ give(t,item); return true; } return false; }
 let dockSfxT=0;
-function dockSell(e,item){ earn(ITEMS[item].p,true); rec('sold',item); rec('rev',item,ITEMS[item].p); S.stats.dockSold++; e.flash=1; if(time-dockSfxT>0.4){ dockSfxT=time; sfx.coin(0.2); } }
+function dockSell(e,item){ earn(ITEMS[item].p,true); rec('sold',item); rec('rev',item,ITEMS[item].p); S.stats.dockSold++; e.flash=1; }
 function recipeReady(e){ const rs=RECIPES[e.type]; for(let k=0;k<rs.length;k++){ const r=rs[(e.rr+k)%rs.length]; if(Object.entries(r.in).every(([i,n])=>(e.buf[i]||0)>=n)){ e.rr=(e.rr+k+1)%rs.length; return r; } } return null; }
 function simulate(dt){
   const bs=upv('beltspd'), dm=upv('drillspd'), pm=upv('proc');
