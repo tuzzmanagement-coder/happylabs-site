@@ -231,7 +231,7 @@ kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid rgba(255,
   <div>
     <h1>STRATA</h1>
     <div class="tag">Extract · Refine · Automate</div>
-    <div><button class="big" id="b-play" disabled>Loading</button><button class="big alt hidden" id="b-new">New game</button></div>
+    <div><button class="big" id="b-play" disabled>Loading</button><button class="big alt hidden" id="b-new">New game</button><button class="big alt" id="b-quit">Quit</button></div>
     <div class="how p">
       <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · mouse look · <kbd>LMB</kbd> mine and use</div>
       <div><kbd>B</kbd> build menu · <kbd>R</kbd> rotate · <kbd>X</kbd> dismantle · <kbd>Esc</kbd> free the mouse</div>
@@ -1927,6 +1927,7 @@ $('pause').addEventListener('input',e=>{ const t=e.target, v=t.type==='checkbox'
   if(t.id==='o-help'){ helpHidden=!v; updateModeBar(); return; }
   const k=map[t.id]; if(!k) return; SET[k]=v; saveSettings(); applyVolumes(); applyView();
   const lab=$(t.id+'v'); if(lab) lab.textContent = k==='sens'?(+v).toFixed(2)+'x' : k==='fov'?v+'°' : Math.round(v*100)+'%'; });
+$('b-quit').addEventListener('click',()=>{ if(started) return; if(/claude|usercontent/i.test(location.hostname)) toast('Quit takes you back to the Happy Labs home page when you play on the site'); else location.href='/'; });
 function quitToTitle(){ paused=false; $('pause').classList.add('hidden'); started=false; closeMenu(); closeDash(); closePicker(); cancelMode(); $('hud').classList.add('hidden'); $('start').classList.remove('hidden'); $('b-play').textContent='Continue'; $('b-new').classList.remove('hidden'); updateLockUI(); }
 // tool switching (wheel, 1/2/3)
 let lastPlaceType=null, wheelT=0;
