@@ -1,0 +1,3 @@
+Brick, concrete, timber, planks, leather, linen, lamp, stool, table, shelf and frame: Poly Haven (CC0), via the fitout-assets package.
+Warehouse light environment: Poly Haven (CC0), via @pmndrs/assets. Hand model: @webxr-input-profiles/assets (MIT, Copyright 2019 Amazon).
+Engine: three.js r170 (MIT). Beer brands are invented.

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Million Beers · Happy Labs</title>
+<meta name="description" content="You inherited a warehouse of exactly 1,000,000 beers. Finish every one and it's yours. A first-person incremental game with a real ending.">
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@500;700;800;900&family=IBM+Plex+Sans:wght@400;600;700&family=Rajdhani:wght@700&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c"></canvas>
+<div id="hud" class="off">
+  <div id="st" class="pn"><div class="hh">Carrying</div>
+    <div class="ln"><span>Belly</span><b id="beN">0 / 6</b></div><div class="b2" id="beB"><i></i></div>
+    <div class="ln"><span>Empties</span><b id="emN">0 / 12</b></div><div class="b2" id="emB"><i></i></div>
+    <div class="ln"><span>Buzz</span><b id="bzN">+0%</b></div><div class="b2" id="bzB"><i></i></div></div>
+  <div id="tc"><div id="left">1,000,000</div><div class="lb0">beers left</div><div id="pg"><i></i></div><div id="pgt"></div></div>
+  <div id="rt"><div id="bal" class="pn"><span class="coin">$</span><b id="balN">0.00</b></div><div id="rate"></div><div id="hap" class="off">Happy Hour <b></b></div>
+    <div id="nx" class="pn off"><span id="nxi"></span><div><div id="nxn"></div><div class="b2"><i></i></div><div id="nxc"></div></div></div></div>
+  <div id="cross"></div><svg id="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19"/><circle id="arc" cx="23" cy="23" r="19" transform="rotate(-90 23 23)"/></svg>
+  <div id="pr"></div><div id="toasts"></div><div id="flyc"></div>
+  <div id="ban"><div class="t"></div><div class="s"></div></div>
+  <div id="note"><div class="nh">Barry's note</div><p></p><div class="nf">B.</div></div>
+  <div id="bot"><div id="tl"></div><div id="cyc" class="b2"><i></i></div><div id="hb"></div></div>
+</div>
+<div id="cp" class="off"><div>CLICK TO PLAY<small>Mouse looks around · Esc pauses</small></div></div>
+<div id="menu" class="ov off"><div class="term"><div id="skh"><div id="skt"></div><div id="skm"><span class="coin">$</span><b id="mo">0</b></div><button id="skc">Close (E)</button></div>
+  <div id="skv"><div id="skw"><svg id="sks"></svg></div><div id="ski"></div><div id="skf">Drag to pan · Scroll to zoom · Click a node to buy</div></div></div></div>
+<div id="pz" class="ov off"><div class="card"><h2>Paused</h2><button class="mb hot" id="pgo">Resume</button>
+  <div class="opt"><span>Graphics</span><span class="seg" id="qs"><b data-q="low">Low</b><b data-q="high">High</b><b data-q="ultra">Ultra</b></span></div>
+  <label class="opt"><span>Mouse speed</span><input type="range" id="oS" min=".2" max="2.5" step=".05"></label><label class="opt"><span>Field of view</span><input type="range" id="oF" min="55" max="95" step="1"></label>
+  <label class="opt"><span>Music</span><input type="range" id="oM" min="0" max="1" step=".05"></label><label class="opt"><span>Sound</span><input type="range" id="oX" min="0" max="1" step=".05"></label>
+  <label class="opt"><span>Buzz sway</span><input type="checkbox" id="oW"></label>
+  <button class="mb" id="pn">Barry's notes</button><button class="mb" id="pa">Admin panel</button><button class="mb" id="pq">Save and quit to title</button></div></div>
+<div id="nl" class="ov off"><div class="card paper"><h2>Barry's notes</h2><div id="nll"></div><button class="mb hot" id="nlc">Close</button></div></div>
+<div id="ad" class="ov off"><div class="card"><h2>Admin panel</h2><div id="adb"></div><button class="mb hot" id="adc">Close</button></div></div>
+<div id="title"><div class="bar"></div><div id="logo"><div class="l1"></div><div class="l2"></div><div class="l3"><i></i><span>A warehouse. A will. A very long afternoon.</span><i></i></div></div>
+  <div id="tb"><button class="mb hot" id="tN">Start new game</button><button class="mb" id="tC">Continue game</button><button class="mb" id="tO">Options</button><button class="mb off" id="tA">Sign in to save online</button><button class="mb" id="tQ">Quit</button></div><div id="tf">Finish every last beer.</div><div class="bar b"></div></div>
+<div id="end"><div class="e big" id="e0">0</div><div class="e" id="e1">One million beers. Every one of them drunk.</div><div class="e nt" id="e2">“Thank you. I never liked the stuff.”</div><div class="e sm" id="e3">Written on the underside of the last bottle, in Barry's handwriting.</div><div class="e st" id="e4"></div><div class="e" id="e5"><button class="mb hot" id="eK">Look around</button><button class="mb" id="eN">Start again</button></div></div>
+<div id="age" class="ov off"><div class="card" style="text-align:center"><h2>18 or over?</h2><p>This game is about beer, so it's for adults of legal drinking age. The drinking here is pretend. Please don't try to keep up.</p><button class="mb hot" id="agY">I'm old enough</button><button class="mb" id="agN">Take me back</button></div></div>
+<div id="load"><div>CHILLING THE BEER</div><span><i></i></span><small></small></div>
+<script type="module" src="main.js"></script></body></html>
