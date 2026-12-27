@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0a0b0d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>One Million Beers · Happy Labs</title>
 <meta name="description" content="You inherited a warehouse of exactly 1,000,000 beers. Finish every one and it's yours. A first-person incremental game with a real ending.">
 <link rel="icon" href="/logo.png">
@@ -9,27 +9,31 @@
 <link rel="stylesheet" href="style.css"></head><body>
 <canvas id="c"></canvas>
 <div id="hud" class="off">
-  <div id="st" class="pn"><div class="hh">Carrying</div>
+  <div id="st">
     <div class="ln"><span>Belly</span><b id="beN">0 / 6</b></div><div class="b2" id="beB"><i></i></div>
     <div class="ln"><span>Empties</span><b id="emN">0 / 12</b></div><div class="b2" id="emB"><i></i></div>
     <div class="ln"><span>Buzz</span><b id="bzN">+0%</b></div><div class="b2" id="bzB"><i></i></div></div>
   <div id="tc"><div id="left">1,000,000</div><div class="lb0">beers left</div><div id="pg"><i></i></div><div id="pgt"></div></div>
-  <div id="rt"><div id="bal" class="pn"><span class="coin">$</span><b id="balN">0.00</b></div><div id="rate"></div><div id="hap" class="off">Happy Hour <b></b></div>
-    <div id="nx" class="pn off"><span id="nxi"></span><div><div id="nxn"></div><div class="b2"><i></i></div><div id="nxc"></div></div></div></div>
+  <div id="rt"><div id="bal"><span class="coin">$</span><b id="balN">0.00</b></div><div id="rate"></div><div id="hap" class="off">Happy Hour <b></b></div>
+    <div id="nx" class="off"></div></div>
   <div id="cross"></div><svg id="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19"/><circle id="arc" cx="23" cy="23" r="19" transform="rotate(-90 23 23)"/></svg>
   <div id="pr"></div><div id="toasts"></div><div id="flyc"></div>
   <div id="ban"><div class="t"></div><div class="s"></div></div>
   <div id="note"><div class="nh">Barry's note</div><p></p><div class="nf">B.</div></div>
-  <div id="bot"><div id="tl"></div><div id="cyc" class="b2"><i></i></div><div id="hb"></div></div>
+  <div id="bot"><div id="tl"></div><div id="hb"></div></div>
 </div>
+<div id="tch" class="off"><div id="jz"></div><div id="lz"></div><div id="jb"><i></i></div>
+  <button id="aB" aria-label="Action"><svg viewBox="0 0 46 46"><circle id="aA" cx="23" cy="23" r="21.5" transform="rotate(-90 23 23)"/></svg><span></span></button>
+  <button id="tB" class="off" aria-label="Change tool"></button><button id="uB" aria-label="Upgrades"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button><button id="mB" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14"/></svg></button></div>
 <div id="cp" class="off"><div>CLICK TO PLAY<small>Mouse looks around · Esc pauses</small></div></div>
-<div id="menu" class="ov off"><div class="term"><div id="skh"><div id="skt"></div><div id="skm"><span class="coin">$</span><b id="mo">0</b></div><button id="skc">Close (E)</button></div>
+<div id="menu" class="ov off"><div class="term"><div id="skh"><div id="skt"></div><div id="skm"><span class="coin">$</span><b id="mo">0</b></div><button id="skc">Close</button></div>
   <div id="skv"><div id="skw"><svg id="sks"></svg></div><div id="ski"></div><div id="skf">Drag to pan · Scroll to zoom · Click a node to buy</div></div></div></div>
 <div id="pz" class="ov off"><div class="card"><h2>Paused</h2><button class="mb hot" id="pgo">Resume</button>
   <div class="opt"><span>Graphics</span><span class="seg" id="qs"><b data-q="low">Low</b><b data-q="high">High</b><b data-q="ultra">Ultra</b></span></div>
-  <label class="opt"><span>Mouse speed</span><input type="range" id="oS" min=".2" max="2.5" step=".05"></label><label class="opt"><span>Field of view</span><input type="range" id="oF" min="55" max="95" step="1"></label>
+  <label class="opt"><span>Look speed</span><input type="range" id="oS" min=".2" max="2.5" step=".05"></label><label class="opt"><span>Field of view</span><input type="range" id="oF" min="55" max="95" step="1"></label>
   <label class="opt"><span>Music</span><input type="range" id="oM" min="0" max="1" step=".05"></label><label class="opt"><span>Sound</span><input type="range" id="oX" min="0" max="1" step=".05"></label>
   <label class="opt"><span>Buzz sway</span><input type="checkbox" id="oW"></label>
+  <label class="opt"><span>Show HUD</span><input type="checkbox" id="oH"></label>
   <button class="mb" id="pn">Barry's notes</button><button class="mb" id="pa">Admin panel</button><button class="mb" id="pq">Save and quit to title</button></div></div>
 <div id="nl" class="ov off"><div class="card paper"><h2>Barry's notes</h2><div id="nll"></div><button class="mb hot" id="nlc">Close</button></div></div>
 <div id="ad" class="ov off"><div class="card"><h2>Admin panel</h2><div id="adb"></div><button class="mb hot" id="adc">Close</button></div></div>

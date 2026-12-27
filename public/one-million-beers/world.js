@@ -175,15 +175,17 @@ const Grade = { uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uB: GR.
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uT,uB,uF; varying vec2 vUv; void main(){ vec2 d=vUv-.5; float r=length(d*vec2(1.,.8)); vec2 o=d*(.0012+.006*uB)*r*2.; vec2 w=vec2(sin(vUv.y*5.+uT*1.3),cos(vUv.x*4.+uT))*.0025*uB;
   vec3 c=vec3(texture2D(tDiffuse,vUv+w+o).r,texture2D(tDiffuse,vUv+w).g,texture2D(tDiffuse,vUv+w-o).b); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.1+.15*uB); c*=mix(vec3(.97,1.,1.05),vec3(1.05,1.,.94),smoothstep(.02,.6,l)); c+=vec3(.9,.42,.08)*uB*.035*smoothstep(.2,.8,r); c*=mix(.42,1.,smoothstep(.95,.25,r)); c+=uF*vec3(1.,.75,.3)*.12;
   float n=fract(sin(dot(vUv*vec2(1277.,911.)+fract(uT)*vec2(3.1,7.7),vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)*.018*(1.-min(l,1.)); gl_FragColor=vec4(max(c,0.),1.); }` };
+export const PH = !!window.__TOUCH || matchMedia('(pointer:coarse)').matches; export let resK = 1;
+export function setRes(k) { resK = k; const pr = basePR * k; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); } let basePR = 1;
 export function setupQuality(q) {
-  Q.q = q; const low = q === 'low', ul = q === 'ultra', dpr = devicePixelRatio || 1, pr = low ? .75 : ul ? Math.min(2, Math.max(1, dpr)) : Math.min(1.35, dpr); renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
-  for (const [l, a, b, c] of [[L.sun, 1024, 2048, 4096], [L.hall, 1024, 2048, 4096], [L.lamp, 512, 1024, 2048]]) { l.shadow.mapSize.setScalar(low ? a : ul ? c : b); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } }
-  setupMirror(low ? 0 : ul ? .75 : .5); if (composer) composer.dispose(); const w = innerWidth, h = innerHeight;
+  Q.q = q; const low = q === 'low', ul = q === 'ultra', dpr = devicePixelRatio || 1, pr = (basePR = PH ? Math.min(dpr, low ? 1.4 : ul ? 2.2 : 1.8) : low ? .75 : ul ? Math.min(2, Math.max(1, dpr)) : Math.min(1.35, dpr)) * resK; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+  for (const [l, a, b, c] of [[L.sun, 1024, 2048, 4096], [L.hall, 1024, 2048, 4096], [L.lamp, 512, 1024, 2048]]) { l.shadow.mapSize.setScalar(PH ? (ul ? b : a) : low ? a : ul ? c : b); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } }
+  setupMirror(low ? 0 : PH ? (ul ? .5 : .35) : ul ? .75 : .5); if (composer) composer.dispose(); const w = innerWidth, h = innerHeight;
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 0 })); composer.addPass(new RenderPass(scene, camera));
-  if (ul) { const ao = new GTAOPass(scene, camera, w, h); ao.blendIntensity = .9; ao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.4, thickness: .6, scale: 1.1 }); composer.addPass(ao); }
+  if (ul && !PH) { const ao = new GTAOPass(scene, camera, w, h); ao.blendIntensity = .9; ao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.4, thickness: .6, scale: 1.1 }); composer.addPass(ao); }
   bloom = new UnrealBloomPass(new THREE.Vector2(w, h), low ? .2 : .3, .5, 1.25); composer.addPass(bloom); composer.addPass(new OutputPass()); grade = new ShaderPass(Grade); grade.uniforms.uB = GR.buzz; grade.uniforms.uF = GR.flash; composer.addPass(grade);
-  if (!low) composer.addPass(new SMAAPass(w * pr, h * pr)); composer.setPixelRatio(pr); composer.setSize(w, h); L.dust.material.uniforms.px.value = pr * h / 900; renderer.shadowMap.needsUpdate = true;
+  if (!low && !PH) composer.addPass(new SMAAPass(w * pr, h * pr)); composer.setPixelRatio(pr); composer.setSize(w, h); L.dust.material.uniforms.px.value = pr * h / 900; renderer.shadowMap.needsUpdate = true;
 }
 let sT = 0; export function dirtyShadows() { sT = 0; }
-export function render(dt, t) { sT -= dt; if (sT <= 0) { sT = Q.q === 'low' ? .25 : Q.q === 'ultra' ? .04 : .09; renderer.shadowMap.needsUpdate = true; } renderMirror(); grade.uniforms.uT.value = t % 100; composer.render(dt); }
-addEventListener('resize', () => { if (!composer) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setupQuality(Q.q); });
+export function render(dt, t) { sT -= dt; if (sT <= 0) { sT = PH ? .3 : Q.q === 'low' ? .25 : Q.q === 'ultra' ? .04 : .09; renderer.shadowMap.needsUpdate = true; } renderMirror(); grade.uniforms.uT.value = t % 100; composer.render(dt); }
+let rsT = 0; addEventListener('resize', () => { if (!composer) return; clearTimeout(rsT); rsT = setTimeout(() => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setupQuality(Q.q); }, 160); });
