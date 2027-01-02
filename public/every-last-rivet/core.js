@@ -22,7 +22,7 @@ export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powe
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
 export const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(72, 1, .04, 1400); camera.rotation.order = 'YXZ'; scene.add(camera);
-export const U = { t: { value: 0 }, game: { value: 0 }, paint: { value: 60 }, wind: { value: 1 } };
+export const U = { t: { value: 0 }, game: { value: 0 }, paint: { value: 60 }, wind: { value: 1 }, sunD: { value: new THREE.Vector3(-.74, .5, .45).normalize() }, sunC: { value: new THREE.Color(1, .65, .35) }, fogC: { value: new THREE.Color(.69, .46, .31) }, fogD: { value: .0021 }, amb: { value: new THREE.Color(.41, .47, .55) }, night: { value: 0 }, wet: { value: 0 }, rain: { value: 0 }, cut: { value: 0 }, fan: { value: new THREE.Vector4(0, 0, 0, 0) }, flap: { value: 0 }, surf: { value: new THREE.Vector3() } };
 
 // ---------- canvas textures ----------
 export function cv(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d', { willReadFrequently: true }), w, h); return c; }
@@ -110,7 +110,7 @@ export const M = {
   primer: patch(ph({ color: 0x8f9d4f, roughness: .55, metalness: .1, vertexColors: true }), { wear: .28, scr: .15, scale: 1.2, tag: 'prim' }),
   glass: ph({ color: 0x0c1216, roughness: .04, metalness: 0, clearcoat: 1, transparent: true, opacity: .42, side: THREE.DoubleSide, envMapIntensity: 1.6 }),
   clear: ph({ color: 0x8fa09c, roughness: .03, metalness: 0, transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false }),
-  pane: ph({ color: 0x0b1014, roughness: .05, metalness: .1, clearcoat: 1, envMapIntensity: 1.5 }),
+  pane: patch(ph({ color: 0x0b1014, roughness: .05, metalness: .1, clearcoat: 1, envMapIntensity: 1.5 }), { wear: 0, tag: 'pane', uniforms: { uN: U.night }, fhead: 'uniform float uN;', emis: '{ vec3 c_=floor(vWp/vec3(2.6,2.8,2.6)+.5); float h_=fract(sin(dot(c_,vec3(12.9,78.2,37.7)))*43758.5); float y_=fract(vWp.y*.36); totalEmissiveRadiance+=vec3(1.,.55,.2)*uN*step(.38,h_)*(.45+.5*h_)*(.75+.4*gW.r)*1.5; }' }),
   lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 7.6, 5.6) }), red: new THREE.MeshBasicMaterial({ color: new THREE.Color(7, .5, .2) }), green: new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 5, 1.2) }),
   brick: pbr('brickr', [.62, .62], {}, { pom: .035, wear: .3 }), brickw: pbr('brickw', [.42, .42], {}, { pom: .03, wear: .35 }), conc: pbr('concw', [.3, .3], {}, { pom: .02, wear: .45 }), stone: pbr('stone', [.5, .5]), wood: pbr('wood', [.5, .5], {}, { wear: .5 }), oak: pbr('oak', [.5, .5], {}, { wear: .4 }), plaster: pbr('plaster', [.3, .3], {}, { wear: .5 }), leather: pbr('leather', [2, 2], {}, { wear: .2 }), soil: pbr('concf', [.3, .3]),
   tile: patch(st({ color: 0xffffff, roughness: .8, vertexColors: true }), { wear: .6, scale: .6 })
