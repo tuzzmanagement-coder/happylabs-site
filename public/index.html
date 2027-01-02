@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Happy Labs games</title>
-<meta name="description" content="Happy Labs makes original browser games. Play Every Last Snowflake, One Million Beers, Strata, One Trillion and Case Corp, free in your browser."><meta name="claude:search" content="Happy Labs is a dark, minimal games hub for original browser games. A rotating banner cycles through short gameplay clips of Every Last Snowflake (snow-clearing incremental), Strata (Satisfactory-style factory builder), One Trillion (vault-digging money game) and Case Corp (case-opening incremental), followed by a More games list whose cards expand on hover with details. Similar to an indie game portal or game launcher homepage.">
+<meta name="description" content="Happy Labs makes original browser games. Play Every Last Rivet, Every Last Snowflake, One Million Beers, Strata, One Trillion and Case Corp, free in your browser."><meta name="claude:search" content="Happy Labs is a dark, minimal games hub for original browser games. A rotating banner cycles through short gameplay clips of Every Last Rivet (jet-building incremental), Every Last Snowflake (snow-clearing incremental), Strata (Satisfactory-style factory builder), One Trillion (vault-digging money game) and Case Corp (case-opening incremental), followed by a More games list whose cards expand on hover with details. Similar to an indie game portal or game launcher homepage.">
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -201,11 +201,15 @@ footer .fb img{width:24px;height:24px}
 // status: "live" needs an href; "dev" shows an In development pill.
 // feature:true puts it in the rotating banner; media/<id>.mp4, media/<id>.jpg (poster) and media/<id>-sm.mp4 (list hover clip).
 var GAMES=[
+  {id:"every-last-rivet",title:"Every Last Rivet",genre:"Incremental",players:"Single-player",status:"live",href:"every-last-rivet/",feature:true,media:true,fresh:true,
+   blurb:"A passenger jet is scattered across one seaside town in 734,000 pieces. Track them down, haul them home, rivet every last one and fly her out.",
+   chips:["Building","Single-player","Best on desktop"],note:"Needs a good graphics card.",
+   facts:["734,000 pieces to fit","4,194 separate aircraft parts","Driveable ute, robots and drones","About 2 to 3 hours with an ending","Cloud saves"]},
   {id:"last-snowflake",title:"Every Last Snowflake",genre:"Incremental",players:"Single-player and co-op",status:"live",href:"last-snowflake/",feature:true,media:true,
    blurb:"A blizzard has buried Hollowbrook. Shovel the streets, dig up buried loot, burn it all in the furnace and clear every last flake.",
    chips:["Incremental","Solo or co-op","Desktop and touch"],note:"Best with a mouse and keyboard.",
    facts:["About 4 hours to clear","Tool tiers I to III","Casino with slots and blackjack","2-player co-op","Cloud saves"]},
-  {id:"one-million-beers",title:"One Million Beers",genre:"Incremental",players:"Single-player",status:"live",href:"one-million-beers/",feature:true,media:true,fresh:true,
+  {id:"one-million-beers",title:"One Million Beers",genre:"Incremental",players:"Single-player",status:"live",href:"one-million-beers/",feature:true,media:true,
    blurb:"You inherited a warehouse of exactly one million beers. Finish every last one and it's yours. Start with your bare hands, end with machines that swallow whole pallets.",
    chips:["Incremental","Single-player","Phone and computer"],note:"18+. Plays on phones and computers.",
    facts:["1,000,000 real bottles to clear","Seven tools with tiers I to III","Mates, robots and the Big Mouth","About 4 to 5 hours with an ending","Cloud saves"]},
